@@ -1,0 +1,32 @@
+Build Luma Optical, an independent eyewear shop in Bahir Dar, Ethiopia.
+
+LOCAL PROJECT ONLY • DELIVER THE SOURCE AS A ZIP
+Implement the working storefront and its real shop management backend in one Laravel 13 project. Do not register, publish, host or deploy a Site, even privately. Do not push code to a remote repository. A temporary local preview for testing is fine. Finish the implementation, run checks and attach Luma-Optical.zip in this chat. No hosted link. No planning-only response.
+
+Use PHP 8.4.1 or newer, Laravel 13, PostgreSQL, Inertia, React, TypeScript, Vite, GSAP ScrollTrigger and Three.js. These are hard requirements. Never replace Laravel with a Node backend, PostgreSQL with D1 or SQLite, or working data with a browser mock. If the runtime lacks a dependency, try a local installation. If execution is blocked, still write and package all source files you can, identify the exact limitation, and provide the commands to run any outstanding checks. Never claim a test or export succeeded if it did not.
+
+CREATIVE DIRECTION
+The brand is quiet, precise and warm. Open on a single oversized pair of deep forest acetate glasses suspended in soft studio light. On the left set “Clarity,” in a confident editorial serif and “by design.” in a flowing italic. Put the product on the right, occupying more than half the composition. Use a small interlocking lens mark, a restrained Luma wordmark, fine rules, dark evergreen ink, pale mint reflected light and off-white surfaces. Use DM Serif Display and DM Sans, bundled locally. Keep navigation, prices and actions legible. The collection should feel like a curated optical counter, with distinct silhouettes, finishes and a consistent camera angle. No generic dashboard cards on the homepage, fake reviews, random gradients, placeholder images, external asset services or invented claims.
+
+THE DEFINING SHOT
+One scroll-controlled take follows the construction of the featured Tana frame. Make a real 3D object with shaped rims, bridge, transparent curved lenses, temples, hinge hardware and warm metal pins. Use procedural geometry or locally bundled original models. A faint floor shadow anchors the product. Keep the highlights moving naturally over the material as the model turns.
+• 0–15% — A fully assembled three-quarter view is visible immediately. A shop button and a direct product link already work.
+• 15–45% — Rotate around the bridge. Ease the lenses forward along their optical axes while the arms or hinge details separate. The pieces must stay aligned with their mounting points.
+• 45–57% — Turn through a shallow side angle. Hold enough space to see the construction. Bring a fine highlight across the glass.
+• 57–82% — Reverse the separation. Seat the hardware, then settle the lenses cleanly into the rims. Avoid bouncing, clipping and interpenetration.
+• 82–100% — Resolve to a composed product view. Let light sweep across both lenses, then release the visitor into the collection.
+Bind all transforms to a single reversible timeline. Preserve native scrolling. Never force anyone to watch before shopping. On smaller displays stack the copy and product and reduce travel. Use a still illustration for reduced motion. When WebGL is unavailable, animate separate vector parts on the same timeline and hide unsupported 3D controls. Defer heavy modules, cap pixel ratio, avoid idle rendering, and dispose of every scene resource and scroll listener on navigation.
+
+SHOPPING EXPERIENCE
+Seed 12 original, editable demo frames with realistic ETB prices, starting with Tana in forest green. Include square, round, cat-eye and aviator styles, clear and tinted lenses, fit dimensions, material, color finish, SKU, stock and active status. Render a separate illustration for each product.
+• Visitors can browse eyeglasses and sunglasses, search, filter by shape, sort by price, read a sizing guide, inspect a product in 3D and add it to a session bag. Support keyboard and touch.
+• Require sign-in for checkout, preserving the bag and intended destination through signup. Collect name and phone. Use pay at pickup in Bahir Dar. Make it clear that custom prescription lenses are quoted separately. No simulated online payments.
+• Allow an optional private prescription upload. Accept only validated JPEG, PNG or PDF files up to 5 MB. Encrypt stored files, keep them off the public disk and authorize each download for that customer or the shop owner only. Use synthetic test files.
+• Show a real order number, itemized totals, status and purchase history. Include empty states, validation feedback, stock changes and duplicate-submit handling.
+
+OPERATIONS
+Provide a functional /admin desk. Staff search orders, see details, mark ready, confirm paid collection, cancel eligible orders and adjust stock. Owners can also create and edit frames, hide or restore listings and manage staff access. Report low stock, open orders and collected sales from PostgreSQL. Enforce permissions on the server, including direct requests. Never accept role, price, discount or payment status from a customer. Use integer santim, database constraints, transactions, row locks, immutable line-item snapshots and a unique checkout token. A retry must never duplicate an order. A cancellation must replenish stock exactly once. Display local times in Africa/Addis_Ababa.
+
+VERIFICATION AND HANDOFF
+Test against a separate PostgreSQL test database. Cover registration, login, roles, bag persistence, checkout totals, duplicate requests, out-of-stock and hidden items, order transitions, cancellations, unauthorized document access and owner operations. Type-check and build the frontend. Inspect desktop and mobile layouts, scrolling and reduced motion if browser testing is available. Fix failures, then rerun.
+Include application source, routes, migrations, seed data, tests, local assets and font licenses, dependency manifests and lockfiles, .env.example and a README with Linux setup, first owner creation, build, tests and launch instructions. Ensure the ZIP opens into one project folder with artisan and composer.json at its root. Omit .env, keys, credentials, customer data, uploads, database dumps, logs, caches, .git, vendor and node_modules. Inspect the archive. Return the actual ZIP attachment, commands to run it, test results and anything you could not verify. Do not deploy.

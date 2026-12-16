@@ -1,0 +1,59 @@
+{
+  "390": {
+    "model": [
+      380.25,
+      380.25
+    ],
+    "ring": [
+      409.5,
+      367.125
+    ],
+    "font": 34.6613,
+    "button": [
+      184.9375,
+      46
+    ],
+    "fit": "Find your size.",
+    "assembly": false,
+    "gap": 0,
+    "overflow": 0
+  },
+  "820": {
+    "model": [
+      539.84375,
+      539.84375
+    ],
+    "ring": [
+      861,
+      513.296875
+    ],
+    "font": 56.58,
+    "button": [
+      275.96875,
+      65.59375
+    ],
+    "fit": "Find your size.",
+    "assembly": false,
+    "gap": 0,
+    "overflow": 0
+  },
+  "1440": {
+    "model": [
+      668.25,
+      668.25
+    ],
+    "ring": [
+      964.6796264648438,
+      924.0387573242188
+    ],
+    "font": 69.336,
+    "button": [
+      312.46875,
+      73.140625
+    ],
+    "fit": "Find your size.",
+    "assembly": false,
+    "gap": 0,
+    "overflow": 0
+  }
+}

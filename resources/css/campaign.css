@@ -1,0 +1,207 @@
+/* Proportions follow the 1672 × 941 artboard. The portrait stays anchored at the hem. */
+.campaign {
+  position: relative;
+  height: clamp(53vw, 100svh, 66vw);
+  background: var(--cobalt-dark);
+  color: white;
+  isolation: isolate;
+  overflow: hidden;
+}
+.campaign__blue,
+.campaign__light,
+.campaign__ring,
+.campaign__model {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+}
+.campaign__blue,
+.campaign__light,
+.campaign__ring > * {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.campaign__light {
+  background: linear-gradient(149deg, transparent 36%, #c4e6ff18 49%, transparent 60%);
+  mask-image: linear-gradient(to right, transparent, white 26%, white 74%, transparent);
+  animation: light-fade 4s both;
+}
+@keyframes light-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  30%,
+  70% {
+    opacity: 1;
+  }
+}
+.campaign__ring {
+  width: 59.625%;
+  height: 96%;
+  left: 40.2%;
+  top: 23%;
+  transform: skew(7deg, 4deg);
+}
+.campaign__ring > * {
+  position: absolute;
+}
+.campaign__ring canvas {
+  opacity: 0;
+}
+.campaign__model {
+  width: 42.375%;
+  bottom: -0.45vw;
+  left: 44.3%;
+  filter: brightness(0.95) saturate(0.94);
+  clip-path: polygon(0 0, 100% 0, 100% 63%, 77% 100%, 0 100%);
+}
+.campaign__shoulder {
+  clip-path: polygon(100% 62%, 100% 100%, 76% 100%);
+}
+.campaign__copy {
+  position: absolute;
+  top: 50%;
+  left: 10%;
+  transform: translateY(-50%);
+}
+.campaign h1 {
+  font-size: 4.815vw;
+  line-height: 0.935;
+  letter-spacing: -0.045em;
+  -webkit-text-stroke: 0.022em;
+  font-weight: 900;
+}
+.campaign h1 > span {
+  display: block;
+  white-space: nowrap;
+}
+.campaign h1 > span:last-child {
+  word-spacing: 0.064em;
+}
+.campaign h1 i {
+  font-style: normal;
+  color: var(--rose);
+}
+.campaign__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.13vw;
+  min-height: max(44px, 5.08vw);
+  min-width: 21.7vw;
+  padding: 0 1.9vw 0 2.28vw;
+  margin-top: 3.46vw;
+  margin-left: -0.17vw;
+  background: var(--rose);
+  color: white;
+  font-weight: 900;
+  letter-spacing: -0.035em;
+  -webkit-text-stroke: 0.02em;
+  line-height: 1.1;
+  border-radius: var(--radius-pill);
+  font-size: max(1.05rem, 2.25vw);
+  transition: background var(--dur-base);
+}
+.campaign__cta svg {
+  width: 1.36em;
+  height: auto;
+  stroke-width: 1.9;
+  transition: transform var(--dur-base);
+}
+.campaign__cta:hover {
+  background: var(--rose-dark);
+}
+.campaign__cta:hover svg {
+  transform: translateX(0.1em);
+}
+@media (max-aspect-ratio: 5/3) {
+  .campaign__model {
+    width: auto;
+    height: 74.25%;
+    left: 44%;
+    bottom: -0.8%;
+  }
+}
+@media (min-aspect-ratio: 9/5) {
+  .campaign__model {
+    width: auto;
+    height: 75%;
+    bottom: -0.6%;
+    left: 46%;
+  }
+}
+@media (orientation: portrait) {
+  .campaign {
+    height: clamp(149vw, 100svh, 230vw);
+  }
+  .campaign__blue {
+    object-fit: cover;
+    object-position: 37% center;
+  }
+  .campaign__copy {
+    top: max(80px, 20%);
+    left: 10%;
+    transform: none;
+  }
+  .campaign h1 {
+    font-size: 8.8875vw;
+  }
+  .campaign__blue {
+    filter: brightness(0.86);
+  }
+  .campaign__cta {
+    font-size: max(17px, 4.8vw);
+    min-height: max(46px, 11vw);
+    padding: 0 5vw;
+    gap: 3vw;
+    margin-top: 5vw;
+  }
+  .campaign__model {
+    left: auto;
+    right: 1%;
+    width: auto;
+    height: calc(0.75 * min(61%, 130vw, 100% - 38vw - 135px));
+    bottom: -1%;
+    clip-path: none;
+  }
+  .campaign__shoulder {
+    display: none;
+  }
+  .campaign__ring {
+    left: 4%;
+    width: 105%;
+    height: 43.5%;
+    top: 59%;
+    transform: none;
+  }
+}
+@media (min-width: 600px) and (orientation: portrait) {
+  .campaign {
+    height: 100svh;
+    min-height: 119vw;
+    max-height: 160vw;
+  }
+  .campaign h1 {
+    font-size: 6.9vw;
+  }
+  .campaign__copy {
+    top: 19%;
+  }
+  .campaign__model {
+    right: 7%;
+    height: calc(0.75 * min(61%, 89% - 40vw));
+  }
+  .campaign__cta {
+    font-size: 3.4vw;
+    min-height: 8vw;
+    padding-inline: 3vw;
+    margin-top: 4vw;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .campaign__light {
+    display: none;
+  }
+}
