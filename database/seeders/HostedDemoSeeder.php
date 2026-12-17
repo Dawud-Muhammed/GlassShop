@@ -47,7 +47,6 @@ final class HostedDemoSeeder extends Seeder
                 'promotion' => 'Demo shop · Try the collection with fictional details only.',
                 'footer' => 'This demo does not accept real payments or ship orders.',
                 'policies' => 'Use fictional details and sample files only. Never send money.',
-                'communications' => ['customer_email' => false, 'staff_email' => false],
             ], JSON_THROW_ON_ERROR)]);
         });
     }

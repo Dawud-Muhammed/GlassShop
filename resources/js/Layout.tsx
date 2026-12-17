@@ -358,11 +358,6 @@ function LayoutInner({ children }: { children: ReactNode }) {
                     <nav aria-label="Account">
                         <h2>Account</h2>
                         {accountLinks}
-                        {!user && (
-                            <Link className="small" href="/staff/login">
-                                Staff sign-in
-                            </Link>
-                        )}
                     </nav>
                 </div>
             </footer>

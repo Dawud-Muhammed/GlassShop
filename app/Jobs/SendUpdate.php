@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Mail\GmailTransport;
 use App\Models\User;
 use App\Shop\Activity;
 use App\Shop\Branding;
@@ -42,6 +43,9 @@ class SendUpdate implements ShouldQueue
         // Only an opaque notification ID enters the queue. Re-check recipients on every retry.
         $user = User::find(DB::table('notifications')->where('id', $this->id)->value('user_id'));
         if (! $user || ! ($notice = Activity::inbox($user, false)->where('id', $this->id)->first())) {
+            return false;
+        }
+        if (config('mail.default') === 'gmail' && GmailTransport::isReserved($user->email)) {
             return false;
         }
         $prefs = Branding::mail();

@@ -61,6 +61,7 @@ try {
     await page.setViewportSize({ width: 1440, height: 1800 })
     await page.goto('/')
     await card.waitFor()
+    assert.equal(await page.locator('footer a[href="/staff/login"]').count(), 0)
     await page.evaluate(() => document.fonts.ready)
     assert.equal(await card.locator('.card-dots').count(), 0)
     assert.equal(await button(card, '51').getAttribute('aria-pressed'), 'true')

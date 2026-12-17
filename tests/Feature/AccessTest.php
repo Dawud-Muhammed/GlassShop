@@ -60,6 +60,18 @@ class AccessTest extends TestCase
         return ['email' => $email, 'token' => $invite->token, 'password' => 'test invitation', 'password_confirmation' => 'test invitation'];
     }
 
+    public function test_hosted_demo_rejects_invitations_to_fictional_inboxes(): void
+    {
+        Notification::fake();
+        $this->app->instance('env', 'demo');
+        $this->actingAs($this->owner)->withSession(['_token' => 'csrf'])->post('/admin/access/invitations', [
+            '_token' => 'csrf', 'branch_id' => $this->branch, 'name' => 'Sam', 'email' => 'new@example.com', 'phone' => '0900000000',
+            'grants' => [['branch_id' => $this->branch, 'role_id' => $this->cashier]],
+        ])->assertSessionHasErrors('email');
+        $this->assertDatabaseMissing('invitations', ['email' => 'new@example.com']);
+        Notification::assertNothingSent();
+    }
+
     public function test_invitation_is_bound_to_email_replaced_on_resend_and_single_use(): void
     {
         $old = $this->invite();

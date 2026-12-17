@@ -116,3 +116,9 @@ Run `bash scripts/php-tests.sh` for the PostgreSQL suite. It creates a temporary
 - `node scripts/homepage.mjs showroom` captures the hero and footer at four widths on the running sample storefront. It checks alignment with the collection, the full photo, compact layouts, keyboard navigation, product size guides and search. A browser-only override checks the original custom portrait dimensions and motion. Use an unmodified sample catalogue and the default campaign for comparison.
 - `bash scripts/browser-tests.sh` runs the browser flows on an isolated cluster, storage root, queue and Mailpit. It needs PostgreSQL binaries (or the bundled cluster binaries), createdb, curl, setsid, Mailpit and Playwright Chromium. Set `CHROME` to a compatible local Chromium executable if needed. Stop the Vite dev server first. Reserve loopback ports 8093, 8113 and 1113. The script creates and cleans its own disposable data. Set `SCREEN_DIR` to a separate writable directory for synthetic browser captures, including the Orbit card fixture.
 - Source lives in `resources/js`, `resources/css`, `app/Shop` and `app/Http`. Font notices live in `licenses`. The local 3D viewer is described in [the motion notes](resources/js/optics/README.md).
+
+## Email on Vercel
+
+Set `GOOGLE_MAILER_CLIENT_ID`, `GOOGLE_MAILER_CLIENT_SECRET`, `GOOGLE_MAILER_REFRESH_TOKEN` and `MAIL_FROM_ADDRESS` as sensitive production variables. Use a Gmail account with the Gmail API enabled and a refresh token authorized for `gmail.send`. The sender address must match that account. Keep these credentials out of the repository and client bundle.
+
+The hosted demo uses in-memory mail during setup and Gmail for application requests. Reserved example domains such as `.test` cannot receive messages. Owners can open settings and select **Send test email** to check the configured sender’s inbox. Staff sign in directly at `/staff/login`.

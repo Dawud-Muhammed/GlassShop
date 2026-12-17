@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\GmailTransport;
 use App\Models\User;
 use App\Notifications\AccountLink;
 use App\Shop\Access;
@@ -19,6 +20,9 @@ class InvitationController extends Controller
 {
     private function send(int $id, string $email, string $token): void
     {
+        if (app()->environment('demo') && GmailTransport::isReserved($email)) {
+            throw ValidationException::withMessages(['email' => 'Use a real email address for staff invitations.']);
+        }
         Notification::route('mail', $email)->notify(new AccountLink($token, $id));
     }
 

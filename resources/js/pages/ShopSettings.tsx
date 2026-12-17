@@ -1,3 +1,4 @@
+import TestEmail from '../TestEmail'
 import { Link, router, usePage } from '@inertiajs/react'
 import { useEffect, useState } from 'react'
 import { ArrowRight, Eye, History, Save, ShieldCheck } from 'lucide-react'
@@ -589,6 +590,7 @@ function Settings({
         <div className="desk stack config">
             <ShopHead title="Business settings" />
             <h1>Business settings</h1>
+            <TestEmail />
             {wizard && step && (
                 <section className="config-wizard panel stack">
                     <strong>

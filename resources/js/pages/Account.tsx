@@ -48,8 +48,8 @@ export default function Account({ register, staff = false }: { register: boolean
                         {staff && <p className="small muted">For invited staff and shop owners.</p>}
                         {hostedDemo && !staff && (
                             <p className="small muted">
-                                Demo shop. Use a fictional name, a test email and a unique password. Email
-                                delivery is disabled.
+                                Demo shop. Use a fictional name, a test inbox you control and a unique
+                                password. Never send money or share sensitive details.
                             </p>
                         )}
                         {!staff && bagCount > 0 && (
@@ -141,7 +141,7 @@ export default function Account({ register, staff = false }: { register: boolean
                             <ArrowRight size={19} />
                         </Button>
                     </form>
-                    {!register && !hostedDemo && (
+                    {!register && (
                         <Link className="small under" href="/forgot-password">
                             Forgot password?
                         </Link>

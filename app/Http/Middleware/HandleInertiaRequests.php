@@ -39,6 +39,7 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
+            'canTestMail' => $request->user()?->role === 'owner' && config('mail.default') === 'gmail',
             'hostedDemo' => app()->environment('demo'),
             'shop' => function () use ($request) {
                 $shop = Branding::forVisitor();

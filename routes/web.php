@@ -3,7 +3,11 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\SavedController;
+use App\Http\Controllers\TestMailController;
 use Illuminate\Support\Facades\Route;
+
+Route::post('/admin/settings/test-email', TestMailController::class)
+    ->middleware(['auth', 'staff', 'throttle:1,1,test-mail-']);
 
 Route::middleware('guest')->group(function () {
     Route::inertia('/login', 'Account', ['register' => false])->name('login');
