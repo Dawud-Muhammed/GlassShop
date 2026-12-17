@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\Frame;
 use App\Models\User;
+use App\Notifications\VerifyAddress;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -16,6 +18,21 @@ class AccountTest extends TestCase
     {
         parent::setUp();
         $this->withoutVite();
+    }
+
+    public function test_hosted_verification_is_unavailable_for_reserved_addresses_only(): void
+    {
+        Notification::fake();
+        $this->app->instance('env', 'demo');
+        $sample = User::factory()->unverified()->create(['email' => 'sample@example.com']);
+        $this->actingAs($sample)->get('/account')->assertInertia(fn (Assert $page) => $page->where('canVerifyEmail', false));
+        $this->withSession(['_token' => 'csrf'])->post('/account/email/send', ['_token' => 'csrf'])->assertSessionHasErrors('code');
+        Notification::assertNothingSent();
+
+        $customer = User::factory()->unverified()->create(['email' => 'customer@shop.com']);
+        $this->actingAs($customer)->get('/account')->assertInertia(fn (Assert $page) => $page->where('canVerifyEmail', true));
+        $this->withSession(['_token' => 'csrf'])->post('/account/email/send', ['_token' => 'csrf'])->assertSessionHasNoErrors();
+        Notification::assertSentTo($customer, VerifyAddress::class);
     }
 
     public function test_guest_can_create_an_account_mid_checkout_and_cannot_choose_a_privileged_role(): void

@@ -122,7 +122,15 @@ function Verification({ verified }: { verified: boolean }) {
     )
 }
 
-export default function Profile({ phone, verified }: { phone?: string; verified: boolean }) {
+export default function Profile({
+    phone,
+    verified,
+    canVerifyEmail,
+}: {
+    phone?: string
+    verified: boolean
+    canVerifyEmail: boolean
+}) {
     const {
         auth: { user },
     } = usePage<Shared>().props
@@ -184,7 +192,11 @@ export default function Profile({ phone, verified }: { phone?: string; verified:
                     {message}
                 </p>
             ))}
-            <Verification verified={verified} />
+            {verified || canVerifyEmail ? (
+                <Verification verified={verified} />
+            ) : (
+                <p className="panel">This sample email address cannot receive verification codes.</p>
+            )}
             <Security />
             <Security sessions />
         </div>

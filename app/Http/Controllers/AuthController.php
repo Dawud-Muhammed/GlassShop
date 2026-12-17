@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\GmailTransport;
 use App\Models\User;
 use App\Notifications\AccountLink;
 use App\Notifications\VerifyAddress;
@@ -113,13 +114,27 @@ class AuthController extends Controller
         return redirect($role === 'customer' ? '/login' : '/staff/login')->with('success', 'Password changed. Sign in again.');
     }
 
+    private function canVerifyEmail(User $user): bool
+    {
+        return ! app()->environment('demo') || ! GmailTransport::isReserved($user->email);
+    }
+
     public function profile(Request $request)
     {
-        return Inertia::render('Profile', ['verified' => $request->user()->hasVerifiedEmail(), 'phone' => $request->user()->phone]);
+        $user = $request->user();
+
+        return Inertia::render('Profile', [
+            'verified' => $user->hasVerifiedEmail(),
+            'canVerifyEmail' => $this->canVerifyEmail($user),
+            'phone' => $user->phone,
+        ]);
     }
 
     public function sendCode(Request $request): RedirectResponse
     {
+        if (! $this->canVerifyEmail($request->user())) {
+            throw ValidationException::withMessages(['code' => 'This sample email address cannot receive verification codes.']);
+        }
         VerifyAddress::issue($request->user());
 
         return back()->with('success', 'Check your email for a verification code.');
