@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react'
 import { Bookmark, Command, Search, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Modal } from '../ui/Primitives'
 
 type Shortcut = { name: string; url: string }
@@ -9,12 +9,15 @@ export function DeskSearch({
     links,
     current,
     storageKey,
+    visible,
+    setVisible,
 }: {
+    visible: boolean
+    setVisible: (next: boolean) => void
     links: Shortcut[]
     current: string
     storageKey: string
 }) {
-    const [visible, setVisible] = useState(false)
     const [term, setTerm] = useState('')
     const [views, setViews] = useState<Shortcut[]>(() => {
         try {
@@ -26,20 +29,6 @@ export function DeskSearch({
             return []
         }
     })
-    useEffect(() => {
-        const keydown = (event: KeyboardEvent) => {
-            if (
-                (event.metaKey || event.ctrlKey) &&
-                event.key.toLowerCase() === 'k' &&
-                !document.querySelector('dialog[open]')
-            ) {
-                event.preventDefault()
-                setVisible(true)
-            }
-        }
-        document.addEventListener('keydown', keydown)
-        return () => document.removeEventListener('keydown', keydown)
-    }, [])
     const update = (next: Shortcut[]) => {
         setViews(next)
         try {

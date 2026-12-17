@@ -1,26 +1,40 @@
 #!/usr/bin/env bash
 # Loopback development services. Never send a local invitation to a real address.
 set -euo pipefail
-cd "$(dirname "$0")"
+cd -P -- "$(dirname -- "$0")"
 if [[ ! -e .env || ! -e vendor/autoload.php || ! -e public/build/manifest.json ]]; then
     echo "Complete the first-run steps in README.md before starting the shop." >&2
     exit 1
 fi
 db="$PWD/.local-db"
 ctl="$db/node_modules/@embedded-postgres/linux-x64/native/bin/pg_ctl"
-started_db=0
+started_db_pid=
 children=()
 stop_shop_services(){
     for pid in "${children[@]}"; do kill "$pid" 2>/dev/null || true; done
     for pid in "${children[@]}"; do wait "$pid" 2>/dev/null || true; done
-    if [[ $started_db == 1 ]]; then "$ctl" -D "$db/data" -m fast stop; fi
+    if [[ -n $started_db_pid && -s "$db/data/postmaster.pid" ]] &&
+        [[ $(head -n 1 "$db/data/postmaster.pid") == "$started_db_pid" ]]; then
+        "$ctl" -D "$db/data" -m fast stop
+    fi
 }
 trap stop_shop_services EXIT
 trap 'exit 130' INT TERM
 if [[ -f "$db/data/PG_VERSION" ]] && grep -qx 'DB_PORT=55432' .env; then
     if ! "$ctl" -D "$db/data" status >/dev/null; then
-        "$ctl" -D "$db/data" -l "$db/server.log" start
-        started_db=1
+        "$ctl" -D "$db/data" -l "$db/server.log" -w -t 60 start
+        read -r started_db_pid < "$db/data/postmaster.pid"
+    fi
+    # pg_ctl status can still succeed after a running cluster's parent folder was moved.
+    mapfile -t server < "$db/data/postmaster.pid"
+    if [[ ${server[1]:-} != "$(realpath "$db/data")" ]]; then
+        printf 'PostgreSQL is still using the old folder %s.\n' "${server[1]:-unknown}" >&2
+        echo 'Restore the original folder path and stop that server before moving the shop. Do not delete postmaster.pid.' >&2
+        exit 1
+    fi
+    if [[ ${server[3]:-} != 55432 || ${server[7]:-} != ready* ]]; then
+        echo 'GlassShop PostgreSQL is unavailable on 127.0.0.1:55432. Check the local database service before starting the shop.' >&2
+        exit 1
     fi
 fi
 if grep -qx 'APP_ENV=local' .env; then

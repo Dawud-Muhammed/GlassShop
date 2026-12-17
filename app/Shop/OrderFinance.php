@@ -16,27 +16,52 @@ class OrderFinance
         return strtoupper(preg_replace('/[^a-zA-Z0-9]/', '', $reference));
     }
 
+    public const PROVIDER = ['required', 'string', 'max:60', 'regex:/^[\pL\pN][\pL\pN &.()_-]*$/u'];
+
+    public const INQUIRY_EVENTS = ['report_transfer', 'resolve_transfer', 'pay', 'late_payment'];
+
+    public static function reviewQueue($query): void
+    {
+        $query->whereIn('id', DB::table('payments')->select('order_id')->whereIn('status', ['submitted', 'review']))
+            ->orWhere(function ($q) {
+                $q->where('status', 'accepted')->whereIn('id',
+                    DB::table('order_events')->select('order_id')->whereIn('action', self::INQUIRY_EVENTS)
+                        ->groupBy('order_id')->havingRaw("max(id) = max(id) filter (where action = 'report_transfer')"),
+                );
+            });
+    }
+
+    public static function transferReported(Order $o): bool
+    {
+        return $o->status === 'accepted' && DB::table('order_events')->where('order_id', $o->id)
+            ->whereIn('action', self::INQUIRY_EVENTS)->latest('id')->value('action') === 'report_transfer';
+    }
+
     public static function due(Order $o): void
     {
         if ($o->status !== 'accepted' || $o->paid || in_array($o->rx_status, ['submitted', 'correction', 'fitting'])) {
             return;
         }
         $hours = DB::table('branches')->where('id', $o->branch_id)->value('payment_hours');
-        $o->expires_at = now()->addHours($hours);
+        $o->expires_at = DB::table('payment_methods')->where(['branch_id' => $o->branch_id, 'active' => true])->exists()
+            ? now()->utc()->addHours($hours)->setTimezone(config('app.timezone')) : null;
     }
 
     public static function submit(Order $o, Request $r, OrderFiles $files, bool $late = false): void
     {
         $r->validate([
-            ...($late ? ['provider' => 'required|in:Bank transfer,Telebirr,M-PESA', 'account' => 'required|string|max:100'] : ['method_id' => 'required|integer']),
+            ...($late ? ['provider' => self::PROVIDER, 'account' => 'required|string|max:100'] : ['method_id' => 'required|integer']),
             'reference' => self::REFERENCE,
-            'payment_date' => 'required|date_format:Y-m-d|before_or_equal:today',
-            'amount' => 'required|integer|min:1|max:'.($o->total - $o->paid),
+            'payment_date' => 'required|date_format:Y-m-d|before_or_equal:'.Region::today($o->branch_id),
+            // Record an excess transfer for manual reconciliation. It can never be credited above the agreed total.
+            'amount' => 'required|integer|min:1|max:9007199254740991',
             'evidence' => ['required', ...OrderFiles::RULES],
         ]);
         $destinations = DB::table('payment_methods')->where('branch_id', $o->branch_id)->sharedLock();
         if ($late) {
-            $method = $destinations->where('provider', $r->provider)->latest('id')->get()
+            $method = $destinations->whereRaw('lower(provider) = lower(?)', [$r->provider])
+                ->when(isset($o->terms['offered_methods']), fn ($q) => $q->whereIn('id', $o->terms['offered_methods']))
+                ->latest('id')->get()
                 ->first(fn ($m) => self::normalize($m->account) === self::normalize($r->account));
             if (! $method) {
                 throw ValidationException::withMessages(['account' => 'Check the receiving account against this branch’s payment records.']);
@@ -48,7 +73,7 @@ class OrderFinance
             throw ValidationException::withMessages(['method_id' => 'Choose an active payment destination at this branch.']);
         }
         $identity = ['reference' => self::normalize($r->reference), 'provider' => $method->provider, 'account' => self::normalize($method->account)];
-        if (DB::table('payments')->where($identity)->where('status', 'verified')->exists()) {
+        if (self::credited($method->provider, $identity['account'], $identity['reference'])) {
             throw ValidationException::withMessages(['reference' => 'This reference was already verified. Contact the shop before transferring more funds.']);
         }
         DB::table('payments')->insert($identity + [
@@ -60,6 +85,15 @@ class OrderFinance
         ]);
         // A late submission while a reservation is still held must also be resolved.
         $o->expires_at = null;
+    }
+
+    private static function credited(string $provider, string $account, string $reference): bool
+    {
+        // Normalize provider spelling for custom methods as well as the original named methods.
+        $key = preg_replace('/[^\pL\pN]/u', '', mb_strtolower($provider));
+
+        return DB::table('payments')->where(compact('account', 'reference'))->where('status', 'verified')
+            ->pluck('provider')->contains(fn ($name) => preg_replace('/[^\pL\pN]/u', '', mb_strtolower($name)) === $key);
     }
 
     public static function review(Order $o, Request $r, string $action): void
@@ -82,6 +116,11 @@ class OrderFinance
                 $payment->payment_date !== $r->payment_date || $payment->reference !== self::normalize($r->reference)
                 || $payment->account !== self::normalize($r->account)) {
                 throw ValidationException::withMessages(['amount' => 'The received transfer does not match. Resolve the discrepancy before continuing.']);
+            }
+            // Serialize competing cross-branch credits before the normalized check.
+            DB::select('select pg_advisory_xact_lock(hashtextextended(?, 0))', [$payment->account.'|'.$payment->reference]);
+            if (self::credited($payment->provider, $payment->account, $payment->reference)) {
+                throw ValidationException::withMessages(['reference' => 'Already verified. Reconcile this transfer before continuing.']);
             }
             $updates += ['status' => 'verified', 'verified_at' => now()];
             $o->paid += $payment->amount;

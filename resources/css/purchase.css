@@ -127,8 +127,7 @@
   min-height: clamp(490px, 44vw, 570px);
   background:
     url('/hero/model.webp') center bottom / auto 95% no-repeat,
-    url('/hero/glass-ring.webp') center 68% / auto 85% no-repeat,
-    var(--metal);
+    var(--glass);
 }
 
 .auth-content {
@@ -188,7 +187,6 @@
 
 .drawer-backdrop::backdrop {
   background: color-mix(in srgb, var(--ink) 42%, transparent);
-  backdrop-filter: blur(5px);
 }
 
 .drawer {
@@ -779,8 +777,9 @@
   justify-items: start;
   padding: var(--panel-pad);
   border-radius: var(--radius-lg);
-  background: linear-gradient(120deg, #0218728a, #08219e42), var(--metal);
-  color: white;
+  background: var(--glass);
+  color: var(--cobalt);
+  box-shadow: var(--glass-edge);
 }
 
 .orders-profile p {

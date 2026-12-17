@@ -1,0 +1,350 @@
+{
+  "records": [
+    {
+      "width": 1024,
+      "action": "first search shortcut",
+      "event": "pointerdown",
+      "estimate": 35,
+      "untilObserved": 194,
+      "requests": []
+    },
+    {
+      "width": 1024,
+      "action": "category",
+      "event": "pointerdown",
+      "estimate": 47,
+      "untilObserved": 166,
+      "requests": []
+    },
+    {
+      "width": 1024,
+      "action": "keyboard size guide",
+      "event": "keydown",
+      "estimate": 73,
+      "untilObserved": 89,
+      "requests": []
+    },
+    {
+      "width": 1024,
+      "action": "choose comparison",
+      "event": "pointerdown",
+      "estimate": 41,
+      "untilObserved": 59,
+      "requests": []
+    },
+    {
+      "width": 1024,
+      "action": "choose comparison",
+      "event": "pointerdown",
+      "estimate": 31,
+      "untilObserved": 42,
+      "requests": []
+    },
+    {
+      "width": 1024,
+      "action": "compare",
+      "event": "pointerdown",
+      "estimate": 107,
+      "untilObserved": 120,
+      "requests": []
+    },
+    {
+      "width": 1024,
+      "action": "quick view",
+      "event": "pointerdown",
+      "estimate": 64,
+      "untilObserved": 79,
+      "requests": []
+    },
+    {
+      "width": 1024,
+      "action": "add once",
+      "event": "pointerdown",
+      "estimate": 40,
+      "untilObserved": 232,
+      "requests": [
+        {
+          "delay": 18,
+          "response": 34,
+          "transfer": 1,
+          "bytes": 1560
+        }
+      ]
+    },
+    {
+      "width": 1024,
+      "action": "increase quantity",
+      "event": "pointerdown",
+      "estimate": 29,
+      "untilObserved": 122,
+      "requests": [
+        {
+          "delay": 6,
+          "response": 32,
+          "transfer": 1,
+          "bytes": 1560
+        }
+      ]
+    },
+    {
+      "width": 1024,
+      "action": "decrease quantity",
+      "event": "pointerdown",
+      "estimate": 32,
+      "untilObserved": 112,
+      "requests": [
+        {
+          "delay": 5,
+          "response": 26,
+          "transfer": 1,
+          "bytes": 1560
+        }
+      ]
+    },
+    {
+      "width": 360,
+      "action": "first search shortcut",
+      "event": "pointerdown",
+      "estimate": 200,
+      "untilObserved": 706,
+      "requests": []
+    },
+    {
+      "width": 360,
+      "action": "category",
+      "event": "pointerdown",
+      "estimate": 224,
+      "untilObserved": 726,
+      "requests": []
+    },
+    {
+      "width": 360,
+      "action": "open filters",
+      "event": "pointerdown",
+      "estimate": 271,
+      "untilObserved": 304,
+      "requests": []
+    },
+    {
+      "width": 360,
+      "action": "apply filters",
+      "event": "pointerdown",
+      "estimate": 199,
+      "untilObserved": 324,
+      "requests": []
+    },
+    {
+      "width": 360,
+      "action": "keyboard size guide",
+      "event": "keydown",
+      "estimate": 509,
+      "untilObserved": 519,
+      "requests": []
+    },
+    {
+      "width": 360,
+      "action": "choose comparison",
+      "event": "pointerdown",
+      "estimate": 331,
+      "untilObserved": 389,
+      "requests": []
+    },
+    {
+      "width": 360,
+      "action": "choose comparison",
+      "event": "pointerdown",
+      "estimate": 1007,
+      "untilObserved": 1132,
+      "requests": []
+    },
+    {
+      "width": 360,
+      "action": "compare",
+      "event": "pointerdown",
+      "estimate": 567,
+      "untilObserved": 694,
+      "requests": []
+    },
+    {
+      "width": 360,
+      "action": "quick view",
+      "event": "pointerdown",
+      "estimate": 324,
+      "untilObserved": 358,
+      "requests": []
+    },
+    {
+      "width": 360,
+      "action": "add once",
+      "event": "pointerdown",
+      "estimate": 161,
+      "untilObserved": 1124,
+      "requests": [
+        {
+          "delay": 90,
+          "response": 180,
+          "transfer": 7,
+          "bytes": 1560
+        }
+      ]
+    },
+    {
+      "width": 360,
+      "action": "increase quantity",
+      "event": "pointerdown",
+      "estimate": 113,
+      "untilObserved": 526,
+      "requests": [
+        {
+          "delay": 39,
+          "response": 180,
+          "transfer": 10,
+          "bytes": 1560
+        }
+      ]
+    },
+    {
+      "width": 360,
+      "action": "decrease quantity",
+      "event": "pointerdown",
+      "estimate": 84,
+      "untilObserved": 945,
+      "requests": [
+        {
+          "delay": 34,
+          "response": 180,
+          "transfer": 6,
+          "bytes": 1560
+        }
+      ]
+    },
+    {
+      "width": 720,
+      "action": "first search shortcut",
+      "event": "pointerdown",
+      "estimate": 36,
+      "untilObserved": 192,
+      "requests": []
+    },
+    {
+      "width": 720,
+      "action": "category",
+      "event": "pointerdown",
+      "estimate": 47,
+      "untilObserved": 151,
+      "requests": []
+    },
+    {
+      "width": 720,
+      "action": "open filters",
+      "event": "pointerdown",
+      "estimate": 116,
+      "untilObserved": 132,
+      "requests": []
+    },
+    {
+      "width": 720,
+      "action": "apply filters",
+      "event": "pointerdown",
+      "estimate": 121,
+      "untilObserved": 228,
+      "requests": []
+    },
+    {
+      "width": 720,
+      "action": "keyboard size guide",
+      "event": "keydown",
+      "estimate": 272,
+      "untilObserved": 537,
+      "requests": []
+    },
+    {
+      "width": 720,
+      "action": "choose comparison",
+      "event": "pointerdown",
+      "estimate": 143,
+      "untilObserved": 253,
+      "requests": []
+    },
+    {
+      "width": 720,
+      "action": "choose comparison",
+      "event": "pointerdown",
+      "estimate": 92,
+      "untilObserved": 103,
+      "requests": []
+    },
+    {
+      "width": 720,
+      "action": "compare",
+      "event": "pointerdown",
+      "estimate": 191,
+      "untilObserved": 260,
+      "requests": []
+    },
+    {
+      "width": 720,
+      "action": "quick view",
+      "event": "pointerdown",
+      "estimate": 152,
+      "untilObserved": 545,
+      "requests": []
+    },
+    {
+      "width": 720,
+      "action": "add once",
+      "event": "pointerdown",
+      "estimate": 151,
+      "untilObserved": 490,
+      "requests": [
+        {
+          "delay": 94,
+          "response": 79,
+          "transfer": 1,
+          "bytes": 1560
+        }
+      ]
+    },
+    {
+      "width": 720,
+      "action": "increase quantity",
+      "event": "pointerdown",
+      "estimate": 46,
+      "untilObserved": 311,
+      "requests": [
+        {
+          "delay": 14,
+          "response": 87,
+          "transfer": 8,
+          "bytes": 1560
+        }
+      ]
+    },
+    {
+      "width": 720,
+      "action": "decrease quantity",
+      "event": "pointerdown",
+      "estimate": 43,
+      "untilObserved": 174,
+      "requests": [
+        {
+          "delay": 11,
+          "response": 42,
+          "transfer": 1,
+          "bytes": 1560
+        }
+      ]
+    },
+    {
+      "width": 1024,
+      "action": "reject stale price and retry",
+      "prices": [
+        320000,
+        325000
+      ],
+      "quantity": 1,
+      "branch": 1
+    }
+  ],
+  "errors": []
+}

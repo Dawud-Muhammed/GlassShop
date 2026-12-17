@@ -1,11 +1,12 @@
-import { useId } from 'react'
+import { memo, useId } from 'react'
+import standUrl from './components/acrylic-stand.svg'
 
 type FrameProps = {
     shape: 'round' | 'square' | 'cat-eye' | 'aviator'
     color: string
     sun: boolean
     className?: string
-    progress?: number
+    stand?: boolean
 }
 
 // Each drawing starts at the midpoint of the bridge. The two halves share a
@@ -51,15 +52,7 @@ const cuts = {
 
 const views = ['', 'translate(1080 0) scale(-1 1)']
 
-export function FrameArt({ shape, color, sun, className, progress = 0 }: FrameProps) {
-    // With no GPU context, separate the native vector parts on the same timeline.
-    const ease = (a: number, b: number) => {
-        const t = Math.max(0, Math.min(1, (progress - a) / (b - a)))
-        return t * t * (3 - 2 * t)
-    }
-    const lift = ease(0.1, 0.46) - ease(0.56, 0.84)
-    const sweep = ease(0.76, 1)
-    const tilt = lift * 5
+export const FrameArt = memo(function FrameArt({ shape, color, sun, className, stand = true }: FrameProps) {
     const prefix = 'frame-' + useId().replace(/[^a-zA-Z0-9_-]/g, '')
     const id = (name: string) => prefix + '-' + name
     const paint = (name: string) => 'url(#' + id(name) + ')'
@@ -77,7 +70,7 @@ export function FrameArt({ shape, color, sun, className, progress = 0 }: FramePr
     return (
         <svg
             className={className}
-            viewBox="0 0 1080 480"
+            viewBox={stand ? '0 0 1200 640' : '0 0 1080 480'}
             width="100%"
             height="100%"
             fill="none"
@@ -88,12 +81,12 @@ export function FrameArt({ shape, color, sun, className, progress = 0 }: FramePr
         >
             <defs>
                 <linearGradient id={id('acetate')} x1="0" y1="0" x2="0.12" y2="1">
-                    <stop stopColor={tone(-0.48)} />
-                    <stop offset=".065" stopColor={tone(0.08)} />
+                    <stop stopColor={tone(-0.42)} />
+                    <stop offset=".065" stopColor={tone(0.16)} />
                     <stop offset=".125" stopColor={tone(-0.12)} />
-                    <stop offset=".33" stopColor={tone(-0.5)} />
-                    <stop offset=".60" stopColor={tone(-0.24)} />
-                    <stop offset=".86" stopColor={tone(0.08)} />
+                    <stop offset=".33" stopColor={tone(-0.36)} />
+                    <stop offset=".60" stopColor={tone(-0.14)} />
+                    <stop offset=".86" stopColor={tone(0.16)} />
                     <stop offset=".96" stopColor={tone(-0.06)} />
                     <stop offset="1" stopColor={tone(-0.38)} />
                 </linearGradient>
@@ -102,7 +95,7 @@ export function FrameArt({ shape, color, sun, className, progress = 0 }: FramePr
                     <stop offset=".07" stopColor={tone(0.38)} />
                     <stop offset=".12" stopColor={tone(-0.32)} />
                     <stop offset=".23" stopColor={tone(-0.76)} />
-                    <stop offset=".75" stopColor={tone(-0.48)} />
+                    <stop offset=".75" stopColor={tone(-0.42)} />
                     <stop offset=".92" stopColor={tone(0.26)} />
                     <stop offset="1" stopColor={tone(-0.59)} />
                 </linearGradient>
@@ -116,25 +109,25 @@ export function FrameArt({ shape, color, sun, className, progress = 0 }: FramePr
                     <stop offset="1" stopColor="#ffefcb" />
                 </linearGradient>
                 <linearGradient id={id('tint')} x1=".48" y1="0" x2=".52" y2="1">
-                    <stop stopColor={sun ? '#0d161a' : '#6d898c'} stopOpacity={sun ? 1 : 0.24} />
+                    <stop stopColor={sun ? tone(-0.68) : '#8498b4'} stopOpacity={sun ? 0.97 : 0.18} />
                     <stop
                         offset=".46"
-                        stopColor={sun ? tone(-0.52) : '#dceff2'}
-                        stopOpacity={sun ? 0.97 : 0.33}
+                        stopColor={sun ? tone(-0.54) : '#def0ff'}
+                        stopOpacity={sun ? 0.86 : 0.28}
                     />
                     <stop
                         offset=".84"
-                        stopColor={sun ? tone(-0.28) : '#ddedee'}
+                        stopColor={sun ? tone(-0.3) : '#dbe7fb'}
                         stopOpacity={sun ? 0.8 : 0.14}
                     />
                     <stop
                         offset="1"
-                        stopColor={sun ? tone(-0.19) : '#add0d4'}
-                        stopOpacity={sun ? 0.74 : 0.28}
+                        stopColor={sun ? tone(-0.1) : '#adbfd4'}
+                        stopOpacity={sun ? 0.68 : 0.26}
                     />
                 </linearGradient>
                 <linearGradient id={id('window')} x1="0" x2=".25" y1=".13" y2=".94">
-                    <stop stopColor="white" stopOpacity={sun ? 0.1 : 0.3} />
+                    <stop stopColor="white" stopOpacity={sun ? 0.19 : 0.44} />
                     <stop offset=".66" stopColor="white" stopOpacity="0" />
                     <stop offset="1" stopColor="#add1df" stopOpacity=".12" />
                 </linearGradient>
@@ -160,11 +153,11 @@ export function FrameArt({ shape, color, sun, className, progress = 0 }: FramePr
                     >
                         <rect width="119" height="87" fill="#2b130d" />
                         <path
-                            fill="#a5521d"
+                            fill="#b75b1e"
                             d="M21 4 Q68 5 55 27 C52 62 28 36 17 31 C8 27 12 20 17 15 Q10 6 21 4M70 42 C82 22 97 40 110 54 C117 69 91 80 81 74 C52 78 69 52 70 42M12 68 C28 68 37 53 41 63 C40 82 17 81 12 68M84 11 C94 6 105 9 108 24 C99 32 85 20 84 11"
                         />
                         <path
-                            fill="#e99f51"
+                            fill="#ffb741"
                             opacity=".69"
                             d="M19 9 Q49 11 41 21 C30 29 8 28 19 9M86 44 Q108 42 97 70 Q80 61 86 44M29 69 Q39 64 33 72 Q26 77 21 72Z M92 12 Q102 10 104 21 Q92 21 92 12"
                         />
@@ -180,40 +173,31 @@ export function FrameArt({ shape, color, sun, className, progress = 0 }: FramePr
                 </clipPath>
             </defs>
 
-            {/* Contact shadows under the bevels and the two crossed temples. */}
-            <ellipse cx="540" cy={floor + 1} rx="505" ry="42" fill={paint('shadow')} opacity=".20" />
-            {views.map((transform, i) => (
-                <g key={i} transform={transform}>
-                    <ellipse
-                        cx={metal ? 215 : 271}
-                        cy={floor}
-                        rx={metal ? 160 : 224}
-                        ry="17"
-                        fill={paint('shadow')}
-                        opacity=".52"
-                    />
-                    <ellipse
-                        cx={metal ? 205 : 260}
-                        cy={floor - 6}
-                        rx={shape === 'square' ? 166 : 92}
-                        ry="7"
-                        fill={paint('shadow')}
-                        opacity=".53"
-                    />
-                </g>
-            ))}
-            <g
-                transform={
-                    'translate(540 235) rotate(' +
-                    -tilt +
-                    ') scale(' +
-                    (1 - 0.24 * lift) +
-                    ' ' +
-                    (1 - 0.18 * lift) +
-                    ') translate(-540 -235)'
-                }
-            >
-                <g transform={'translate(' + -78 * lift + ' ' + 133 * lift + ')'}>
+            {stand && <image href={standUrl} width="1200" height="640" />}
+            <g transform={stand ? 'matrix(1 -.103 .016 .96 44 81)' : undefined}>
+                {/* Contact shadows under the bevels and the two crossed temples. */}
+                <ellipse cx="540" cy={floor + 1} rx="505" ry="42" fill={paint('shadow')} opacity=".34" />
+                {views.map((transform, i) => (
+                    <g key={i} transform={transform}>
+                        <ellipse
+                            cx={metal ? 215 : 271}
+                            cy={floor}
+                            rx={metal ? 160 : 224}
+                            ry="17"
+                            fill={paint('shadow')}
+                            opacity=".7"
+                        />
+                        <ellipse
+                            cx={metal ? 205 : 260}
+                            cy={floor - 6}
+                            rx={shape === 'square' ? 166 : 92}
+                            ry="7"
+                            fill={paint('shadow')}
+                            opacity=".53"
+                        />
+                    </g>
+                ))}
+                <g opacity={sun ? 0.96 : 0.71}>
                     {views.map((transform, i) => {
                         if (metal) {
                             const wire = `M64 168 Q360 178 729 ${202 + i * 32} Q778 ${206 + i * 32} 809 ${243 + i * 23}`
@@ -239,7 +223,7 @@ export function FrameArt({ shape, color, sun, className, progress = 0 }: FramePr
                                 </g>
                             )
                         }
-                        const h = 157 + i * 26
+                        const h = 143 + i * 29
                         const arm = `M${x} ${y - 14} C230 ${h - 18} 416 ${h - 7} 707 ${h} Q788 ${h + 2} 815 ${h + 30} L891 289 C904 309 881 330 863 307 L798 ${h + 60} Q769 ${h + 27} 706 ${h + 28} C461 ${h + 28} 259 ${h + 17} ${x + 3} ${y + 15}Z`
                         return (
                             <g key={i} transform={transform}>
@@ -301,7 +285,7 @@ export function FrameArt({ shape, color, sun, className, progress = 0 }: FramePr
                                 d={rim + 'Z ' + lens}
                                 fillRule="evenodd"
                                 fill={paint('shell')}
-                                opacity=".77"
+                                opacity=".94"
                             />
                         )}
                         <path d={rim} stroke={paint('edge')} strokeWidth={metal ? 1.5 : 2.6} />
@@ -338,17 +322,7 @@ export function FrameArt({ shape, color, sun, className, progress = 0 }: FramePr
                     </g>
                 ))}
                 {views.map((transform, i) => (
-                    <g key={i} transform={'translate(' + 80 * lift + ' ' + -160 * lift + ') ' + transform}>
-                        {lift > 0 && (
-                            <path
-                                d={lens}
-                                fill="#c7edea"
-                                fillOpacity={0.33 * lift}
-                                stroke="#537d78"
-                                strokeWidth={4 * lift}
-                                strokeOpacity={0.86 * lift}
-                            />
-                        )}
+                    <g key={i} transform={transform}>
                         <path d={lens} fill={paint('tint')} />
                         <g clipPath={paint('clip')}>
                             <g transform={i === 0 ? '' : 'translate(558 0) scale(-1 1)'}>
@@ -371,20 +345,9 @@ export function FrameArt({ shape, color, sun, className, progress = 0 }: FramePr
                                 transform="translate(0 4)"
                             />
                         </g>
-                        {sweep > 0 && sweep < 1 && (
-                            <g clipPath={paint('clip')}>
-                                <path
-                                    d="M-80 420 L120 20"
-                                    stroke="white"
-                                    strokeWidth="55"
-                                    opacity=".36"
-                                    transform={'translate(' + ((i ? 1 - sweep : sweep) * 1260 - 180) + ' 0)'}
-                                />
-                            </g>
-                        )}
                     </g>
                 ))}
             </g>
         </svg>
     )
-}
+})

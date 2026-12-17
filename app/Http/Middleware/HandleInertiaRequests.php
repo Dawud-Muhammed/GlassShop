@@ -6,7 +6,10 @@ use App\Models\User;
 use App\Shop\Access;
 use App\Shop\Activity;
 use App\Shop\Branding;
+use App\Shop\Discovery;
+use App\Shop\Favorites;
 use App\Shop\Reports;
+use App\Shop\ShoppingBag;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Middleware;
@@ -36,10 +39,22 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
-            'shop' => fn () => Branding::details(),
+            'shop' => function () use ($request) {
+                $shop = Branding::forVisitor();
+                $actor = $request->user();
+                if ($actor && $actor->role !== 'customer' && $request->is('admin', 'admin/*', 'notifications') && ($id = Access::active($actor))) {
+                    $shop['time_zone'] = Branding::details($id)['time_zone'];
+                }
+
+                return $shop;
+            },
+            'discovery' => fn () => app(Discovery::class)->current($request),
             'auth' => fn () => ['user' => $request->user()?->only('id', 'name', 'email', 'role')],
             'workspace' => fn () => $this->workspace($request->user()),
             'unread' => fn () => $request->user() ? Activity::inbox($request->user())->whereNull('read_at')->count() : 0,
+            'saved' => fn () => app(Favorites::class)->ids(),
+            'preferredBranch' => $request->session()->get('preferred_branch'),
+            'bagItems' => fn () => $request->session()->get('bag') ? app(ShoppingBag::class)->summary() : [],
             'bagCount' => array_sum($request->session()->get('bag', [])),
             'bag' => (object) $request->session()->get('bag', []),
             'success' => fn () => $request->session()->get('success'),

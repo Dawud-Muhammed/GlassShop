@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 import { ShopHead as Head } from '../components/ShopHead'
 import { Button, Modal, Price } from '../components/ui/Primitives'
-import { FrameArt } from '../FrameArt'
+import { Cover } from '../components/FrameGallery'
 import { copy } from '../copy'
 import { type BagItem, money, type Shared } from '../types'
 import {
@@ -28,14 +28,30 @@ import {
 
 type Step = 0 | 1 | 2 | 3
 
-type Branch = { id: number; name: string; address: string | null; hours: string | null }
-
-const LENS_CHOICES = [
-    { id: 'frame-only', title: 'Frame only', note: 'Demo lenses. Choose lenses in the shop.' },
-    { id: 'single-vision', title: 'Single vision', note: 'Distance or reading lenses, quoted after review.' },
-    { id: 'blue-filter', title: 'Screen & UV filter', note: 'Anti-reflective CR-39 lenses coated in-house.' },
-    { id: 'sun-rx', title: 'Polarized prescription', note: '85% tinted UV400 sun lenses.' },
-]
+type Quote = { total: number; charges: { label: string; amount: number; included?: boolean }[] }
+type Branch = {
+    id: number
+    name: string
+    address: string | null
+    hours: string | null
+    compatible: boolean
+    terms: Pick<
+        Shared['shop'],
+        | 'address_required'
+        | 'postal_required'
+        | 'postal_label'
+        | 'delivery'
+        | 'delivery_enabled'
+        | 'delivery_areas'
+        | 'pickup'
+        | 'policies'
+        | 'closures'
+        | 'handover_policy'
+        | 'fitting'
+        | 'time_zone'
+    >
+    options: { id: string; label: string; amount: number; pickup: Quote; delivery: Quote | null }[]
+}
 
 const EMPTY_RX: ManualRxValues = {
     odSph: '',
@@ -46,7 +62,7 @@ const EMPTY_RX: ManualRxValues = {
     osCyl: '',
     osAxis: '',
     osAdd: '',
-    pd: '63',
+    pd: '',
     notes: '',
 }
 
@@ -112,28 +128,33 @@ export default function Checkout({
     items,
     token,
     branches,
+    preferredBranch,
 }: {
     items: BagItem[]
     token: string
     branches: Branch[]
+    preferredBranch?: number | null
 }) {
     const { auth, shop, success } = usePage<Shared>().props
 
     const form = useForm({
         name: auth.user?.name || '',
         phone: '',
-        branch_id: String(branches[0]?.id ?? ''),
+        branch_id: String(branches.find((b) => b.id === preferredBranch)?.id ?? branches[0]?.id ?? ''),
         fulfillment: 'pickup',
         address: '',
+        postal: '',
         token,
         prescription: null as File | null,
     })
     const { data, setData, errors, processing, progress } = form
 
     const [step, setStep] = useState<Step>(0)
+    const [preparingFile, setPreparingFile] = useState(false)
     const [lensChoice, setLensChoice] = useState('frame-only')
     const [rxMode, setRxMode] = useState<'upload' | 'manual'>('upload')
     const [manualRx, setManualRx] = useState<ManualRxValues>(EMPTY_RX)
+    const [wearer, setWearer] = useState('')
     const [dragOver, setDragOver] = useState(false)
     const [blurCheck, setBlurCheck] = useState<BlurAnalysis | null>(null)
     const [showPdGuide, setShowPdGuide] = useState(false)
@@ -146,15 +167,29 @@ export default function Checkout({
     const subtotal = items.reduce((sum, item) => sum + item.frame.price * item.quantity, 0)
     const phoneValid = /^\+?(?:[ ()-]*[0-9]){7,15}[ ()-]*$/.test(data.phone.trim())
     const activeBranch = branches.find((b) => String(b.id) === data.branch_id)
+    const terms = activeBranch?.terms ?? shop
+    const needsAddress = data.fulfillment === 'delivery' && terms.address_required
+    const activeLens = activeBranch?.options.find((l) => l.id === lensChoice) ?? activeBranch?.options[0]
+    const quote = data.fulfillment === 'delivery' ? activeLens?.delivery : activeLens?.pickup
     const canReview = Boolean(
         activeBranch &&
         data.name.trim() &&
         phoneValid &&
-        (data.fulfillment === 'pickup' || data.address.trim()),
+        quote &&
+        (!needsAddress || (data.address.trim() && (!terms.postal_required || data.postal.trim()))),
     )
-    const activeLens = LENS_CHOICES.find((l) => l.id === lensChoice) || LENS_CHOICES[0]
-    const manualEntered =
-        rxMode === 'manual' && (manualRx.odSph || manualRx.osSph || manualRx.odCyl || manualRx.osCyl)
+    const manualEntered = rxMode === 'manual' && Object.values(manualRx).some((value) => value.trim())
+    const manualValid =
+        !manualEntered ||
+        (wearer.trim() &&
+            Object.entries(manualRx).every(
+                ([key, value]) =>
+                    !value ||
+                    (key.endsWith('Axis')
+                        ? /^\d{1,3}$/.test(value)
+                        : /^[+\-−]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(value)),
+            ))
+    const rxConflict = manualEntered && Boolean(data.prescription)
     const steps = [
         { idx: 0, label: copy.stepItems, short: 'Items', title: 'Your frames' },
         { idx: 1, label: copy.stepRx, short: 'Lenses', title: copy.stepRx },
@@ -183,6 +218,14 @@ export default function Checkout({
     }, [data.prescription])
 
     function handleFileSelect(file: File | null) {
+        if (
+            file &&
+            (file.size > 5 * 1024 * 1024 ||
+                !['application/pdf', 'image/jpeg', 'image/png'].includes(file.type))
+        ) {
+            form.setError('prescription', 'Choose a JPEG, PNG or PDF up to 5 MB.')
+            return
+        }
         setData('prescription', file)
         setBlurCheck(null)
         form.clearErrors('prescription')
@@ -192,15 +235,26 @@ export default function Checkout({
 
     async function submitOrder(e: React.FormEvent) {
         e.preventDefault()
-        if (step !== 3 || processing) return
+        if (step !== 3 || processing || preparingFile) return
         if (!canReview) {
             setStep(2)
             return
         }
 
+        if (!manualValid || rxConflict) {
+            form.setError(
+                'prescription',
+                'Enter the wearer name and numeric values exactly as written, or choose an uploaded file.',
+            )
+            setStep(1)
+            return
+        }
+
         let fileToUpload = data.prescription
         if (!fileToUpload && manualEntered) {
-            fileToUpload = await renderManualRxPng(manualRx, data.name, shop.name)
+            setPreparingFile(true)
+            fileToUpload = await renderManualRxPng(manualRx, wearer.trim(), shop.name).catch(() => null)
+            setPreparingFile(false)
             if (!fileToUpload) {
                 form.setError(
                     'prescription',
@@ -211,11 +265,19 @@ export default function Checkout({
             }
         }
 
-        form.transform((payload) => ({ ...payload, lens: lensChoice, prescription: fileToUpload }))
+        form.transform((payload) => ({ ...payload, token, lens: activeLens?.id, prescription: fileToUpload }))
         form.post('/orders', {
             forceFormData: true,
             onError: (errs) => {
-                if (errs.name || errs.phone || errs.branch_id || errs.address || errs.fulfillment) setStep(2)
+                if (
+                    errs.name ||
+                    errs.phone ||
+                    errs.branch_id ||
+                    errs.address ||
+                    errs.postal ||
+                    errs.fulfillment
+                )
+                    setStep(2)
                 else if (errs.prescription) setStep(1)
                 else setStep(3)
             },
@@ -267,12 +329,19 @@ export default function Checkout({
                             {items.map(({ frame, quantity }) => (
                                 <li key={frame.id} className="checkout-item-row">
                                     <div className="bag-thumb">
-                                        <FrameArt shape={frame.shape} color={frame.color} sun={frame.sun} />
+                                        <Cover frame={frame} />
                                     </div>
                                     <div>
                                         <strong>{frame.name}</strong>
                                         <p className="muted small">
-                                            {frame.sku} · {frame.finish} · {frame.fit} mm · Qty {quantity}
+                                            {[
+                                                frame.sku,
+                                                frame.finish,
+                                                frame.fit && frame.fit + ' mm',
+                                                'Qty ' + quantity,
+                                            ]
+                                                .filter(Boolean)
+                                                .join(' · ')}
                                         </p>
                                     </div>
                                     <Price amount={money(frame.price * quantity)} />
@@ -284,222 +353,247 @@ export default function Checkout({
                     {step === 1 && (
                         <>
                             <div className="lens-grid" role="group" aria-label="Lens option">
-                                {LENS_CHOICES.map((opt) => (
+                                {activeBranch?.options.map((opt) => (
                                     <Choice
                                         key={opt.id}
                                         name="lens"
                                         value={opt.id}
-                                        selected={lensChoice}
+                                        selected={activeLens?.id || ''}
                                         onSelect={setLensChoice}
-                                        title={opt.title}
-                                        description={opt.note}
+                                        title={opt.label}
+                                        description={
+                                            opt.amount
+                                                ? '+' + money(opt.amount) + ' per order'
+                                                : opt.id === 'frame-only'
+                                                  ? 'No additional lens charge'
+                                                  : 'Subject to branch review'
+                                        }
                                     />
                                 ))}
                             </div>
 
-                            <div className="rx-privacy-panel">
-                                <div className="rx-privacy-head">
-                                    <LockKeyhole size={23} />
-                                    <div>
-                                        <h3>{copy.rxPanelTitle}</h3>
-                                        <p className="muted small">{copy.rxPrivacyNotice}</p>
-                                    </div>
-                                </div>
-
-                                <div
-                                    className="rx-mode-tabs"
-                                    role="group"
-                                    aria-label="Prescription entry method"
-                                >
-                                    <button
-                                        type="button"
-                                        aria-pressed={rxMode === 'upload'}
-                                        onClick={() => setRxMode('upload')}
-                                    >
-                                        Upload file
-                                    </button>
-                                    <button
-                                        type="button"
-                                        aria-pressed={rxMode === 'manual'}
-                                        onClick={() => setRxMode('manual')}
-                                    >
-                                        Enter manually
-                                    </button>
-                                </div>
-
-                                {data.prescription && (
-                                    <div className="rx-file-card">
+                            {terms.fitting && <p>{terms.fitting}</p>}
+                            {activeBranch?.compatible && (
+                                <div className="rx-privacy-panel">
+                                    <div className="rx-privacy-head">
+                                        <LockKeyhole size={23} />
                                         <div>
-                                            <strong>{data.prescription.name}</strong>
-                                            <span className="tabular small muted">
-                                                {(data.prescription.size / 1024).toFixed(0)} KB
-                                            </span>
+                                            <h3>{copy.rxPanelTitle}</h3>
+                                            <p className="muted small">{copy.rxPrivacyNotice}</p>
                                         </div>
+                                    </div>
+
+                                    <div
+                                        className="rx-mode-tabs"
+                                        role="group"
+                                        aria-label="Prescription entry method"
+                                    >
                                         <button
                                             type="button"
-                                            className="drawer__remove"
-                                            onClick={() => handleFileSelect(null)}
-                                            aria-label="Remove selected prescription file"
+                                            aria-pressed={rxMode === 'upload'}
+                                            onClick={() => setRxMode('upload')}
                                         >
-                                            <Trash2 size={15} /> {copy.bagRemove}
+                                            Upload file
+                                        </button>
+                                        <button
+                                            type="button"
+                                            aria-pressed={rxMode === 'manual'}
+                                            onClick={() => setRxMode('manual')}
+                                        >
+                                            Enter manually
                                         </button>
                                     </div>
-                                )}
 
-                                {rxMode === 'upload' ? (
-                                    <>
-                                        <div
-                                            className={`rx-dropzone ${dragOver ? 'is-drag' : ''}`}
-                                            onDragOver={(e) => {
-                                                e.preventDefault()
-                                                setDragOver(true)
-                                            }}
-                                            onDragLeave={() => setDragOver(false)}
-                                            onDrop={(e) => {
-                                                e.preventDefault()
-                                                setDragOver(false)
-                                                handleFileSelect(e.dataTransfer.files?.[0] || null)
-                                            }}
-                                        >
-                                            <FileUp size={26} />
-                                            <p className="small">Drop a JPEG, PNG or PDF here, up to 5 MB.</p>
-                                            <div className="rx-dropzone-actions">
-                                                <Button
-                                                    type="button"
-                                                    variant="secondary"
-                                                    onClick={() => fileInputRef.current?.click()}
+                                    {data.prescription && (
+                                        <div className="rx-file-card">
+                                            <div>
+                                                <strong>{data.prescription.name}</strong>
+                                                <span className="tabular small muted">
+                                                    {(data.prescription.size / 1024).toFixed(0)} KB
+                                                </span>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                className="drawer__remove"
+                                                onClick={() => handleFileSelect(null)}
+                                                aria-label="Remove selected prescription file"
+                                            >
+                                                <Trash2 size={15} /> {copy.bagRemove}
+                                            </button>
+                                        </div>
+                                    )}
+
+                                    {rxMode === 'upload' ? (
+                                        <>
+                                            <div
+                                                className={`rx-dropzone ${dragOver ? 'is-drag' : ''}`}
+                                                onDragOver={(e) => {
+                                                    e.preventDefault()
+                                                    setDragOver(true)
+                                                }}
+                                                onDragLeave={() => setDragOver(false)}
+                                                onDrop={(e) => {
+                                                    e.preventDefault()
+                                                    setDragOver(false)
+                                                    handleFileSelect(e.dataTransfer.files?.[0] || null)
+                                                }}
+                                            >
+                                                <FileUp size={26} />
+                                                <p className="small">
+                                                    Drop a JPEG, PNG or PDF here, up to 5 MB.
+                                                </p>
+                                                <div className="rx-dropzone-actions">
+                                                    <Button
+                                                        type="button"
+                                                        variant="secondary"
+                                                        onClick={() => fileInputRef.current?.click()}
+                                                    >
+                                                        {data.prescription ? 'Replace file' : 'Choose file'}
+                                                    </Button>
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        onClick={() => cameraInputRef.current?.click()}
+                                                    >
+                                                        <Camera size={17} /> Take photo
+                                                    </Button>
+                                                </div>
+                                                <input
+                                                    ref={fileInputRef}
+                                                    type="file"
+                                                    hidden
+                                                    accept=".jpg,.jpeg,.png,.pdf"
+                                                    onChange={(e) =>
+                                                        handleFileSelect(e.target.files?.[0] || null)
+                                                    }
+                                                />
+                                                <input
+                                                    ref={cameraInputRef}
+                                                    type="file"
+                                                    hidden
+                                                    accept="image/*"
+                                                    capture="environment"
+                                                    onChange={(e) =>
+                                                        handleFileSelect(e.target.files?.[0] || null)
+                                                    }
+                                                />
+                                            </div>
+
+                                            {blurCheck && (
+                                                <div
+                                                    className={`rx-sharpness ${blurCheck.isBlurry ? 'is-blurry' : ''}`}
+                                                    role="status"
                                                 >
-                                                    {data.prescription ? 'Replace file' : 'Choose file'}
-                                                </Button>
+                                                    {blurCheck.isBlurry ? (
+                                                        <>
+                                                            <AlertTriangle size={18} />
+                                                            <span>
+                                                                Low sharpness (score{' '}
+                                                                {blurCheck.sharpnessScore}). Check the SPH/CYL
+                                                                numbers or retake the photo in daylight.
+                                                            </span>
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <ShieldCheck size={18} />
+                                                            <span>
+                                                                Image looks clear ({blurCheck.width}×
+                                                                {blurCheck.height}px).
+                                                            </span>
+                                                        </>
+                                                    )}
+                                                </div>
+                                            )}
+                                        </>
+                                    ) : (
+                                        <div className="rx-manual-grid">
+                                            {data.prescription && (
+                                                <p className="luma-alert luma-alert--err">
+                                                    Remove the attached file to submit manual values instead.
+                                                </p>
+                                            )}
+                                            <label className="purchase-field">
+                                                Wearer name
+                                                <input
+                                                    maxLength={120}
+                                                    value={wearer}
+                                                    onChange={(e) => setWearer(e.target.value)}
+                                                />
+                                            </label>
+                                            <div className="rx-manual-help small muted">
+                                                <HelpCircle size={17} />
+                                                <span>
+                                                    Copy the original signs and units. SPH, CYL and ADD are in
+                                                    diopters, AXIS in degrees and PD in millimeters. Leave
+                                                    unlisted values blank.
+                                                </span>
+                                            </div>
+
+                                            {EYES.map(({ id, label, examples }) => (
+                                                <fieldset key={id} className="rx-eye-row">
+                                                    <legend>{label}</legend>
+                                                    <div className="rx-inputs-4">
+                                                        {(['Sph', 'Cyl', 'Axis', 'Add'] as const).map(
+                                                            (type, index) => {
+                                                                const key = `${id}${type}` as const
+                                                                return (
+                                                                    <label
+                                                                        className="purchase-field"
+                                                                        key={key}
+                                                                    >
+                                                                        {type.toUpperCase()}
+                                                                        <input
+                                                                            placeholder={examples[index]}
+                                                                            maxLength={10}
+                                                                            value={manualRx[key]}
+                                                                            onChange={(e) =>
+                                                                                setManualRx({
+                                                                                    ...manualRx,
+                                                                                    [key]: e.target.value,
+                                                                                })
+                                                                            }
+                                                                        />
+                                                                    </label>
+                                                                )
+                                                            },
+                                                        )}
+                                                    </div>
+                                                </fieldset>
+                                            ))}
+
+                                            <div className="rx-pd-row">
+                                                <label className="purchase-field">
+                                                    Pupillary distance (PD, mm)
+                                                    <input
+                                                        placeholder="Optional"
+                                                        maxLength={10}
+                                                        value={manualRx.pd}
+                                                        onChange={(e) =>
+                                                            setManualRx({ ...manualRx, pd: e.target.value })
+                                                        }
+                                                    />
+                                                </label>
                                                 <Button
                                                     type="button"
                                                     variant="ghost"
-                                                    onClick={() => cameraInputRef.current?.click()}
+                                                    onClick={() => setShowPdGuide(true)}
                                                 >
-                                                    <Camera size={17} /> Take photo
+                                                    <Ruler size={17} /> How to measure PD
                                                 </Button>
                                             </div>
-                                            <input
-                                                ref={fileInputRef}
-                                                type="file"
-                                                hidden
-                                                accept=".jpg,.jpeg,.png,.pdf"
-                                                onChange={(e) =>
-                                                    handleFileSelect(e.target.files?.[0] || null)
-                                                }
-                                            />
-                                            <input
-                                                ref={cameraInputRef}
-                                                type="file"
-                                                hidden
-                                                accept="image/*"
-                                                capture="environment"
-                                                onChange={(e) =>
-                                                    handleFileSelect(e.target.files?.[0] || null)
-                                                }
-                                            />
                                         </div>
+                                    )}
 
-                                        {blurCheck && (
-                                            <div
-                                                className={`rx-sharpness ${blurCheck.isBlurry ? 'is-blurry' : ''}`}
-                                                role="status"
-                                            >
-                                                {blurCheck.isBlurry ? (
-                                                    <>
-                                                        <AlertTriangle size={18} />
-                                                        <span>
-                                                            Low sharpness (score {blurCheck.sharpnessScore}).
-                                                            Check the SPH/CYL numbers or retake the photo in
-                                                            daylight.
-                                                        </span>
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <ShieldCheck size={18} />
-                                                        <span>
-                                                            Image looks clear ({blurCheck.width}×
-                                                            {blurCheck.height}px).
-                                                        </span>
-                                                    </>
-                                                )}
-                                            </div>
-                                        )}
-                                    </>
-                                ) : (
-                                    <div className="rx-manual-grid">
-                                        {data.prescription && (
-                                            <p className="luma-alert luma-alert--err">
-                                                Remove the attached file to submit manual values instead.
-                                            </p>
-                                        )}
-                                        <div className="rx-manual-help small muted">
-                                            <HelpCircle size={17} />
-                                            <span>
-                                                SPH = lens strength · CYL = astigmatism · AXIS = angle
-                                                (1–180°) · ADD = reading boost · PD = pupil distance.
-                                            </span>
-                                        </div>
-
-                                        {EYES.map(({ id, label, examples }) => (
-                                            <fieldset key={id} className="rx-eye-row">
-                                                <legend>{label}</legend>
-                                                <div className="rx-inputs-4">
-                                                    {(['Sph', 'Cyl', 'Axis', 'Add'] as const).map(
-                                                        (type, index) => {
-                                                            const key = `${id}${type}` as const
-                                                            return (
-                                                                <label className="purchase-field" key={key}>
-                                                                    {type.toUpperCase()}
-                                                                    <input
-                                                                        placeholder={examples[index]}
-                                                                        value={manualRx[key]}
-                                                                        onChange={(e) =>
-                                                                            setManualRx({
-                                                                                ...manualRx,
-                                                                                [key]: e.target.value,
-                                                                            })
-                                                                        }
-                                                                    />
-                                                                </label>
-                                                            )
-                                                        },
-                                                    )}
-                                                </div>
-                                            </fieldset>
-                                        ))}
-
-                                        <div className="rx-pd-row">
-                                            <label className="purchase-field">
-                                                Pupillary distance (PD, mm)
-                                                <input
-                                                    placeholder="63"
-                                                    value={manualRx.pd}
-                                                    onChange={(e) =>
-                                                        setManualRx({ ...manualRx, pd: e.target.value })
-                                                    }
-                                                />
-                                            </label>
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                onClick={() => setShowPdGuide(true)}
-                                            >
-                                                <Ruler size={17} /> How to measure PD
-                                            </Button>
-                                        </div>
-                                    </div>
-                                )}
-
-                                {errors.prescription && (
-                                    <p role="alert" className="luma-field-err">
-                                        {errors.prescription}
+                                    {errors.prescription && (
+                                        <p role="alert" className="luma-field-err">
+                                            {errors.prescription}
+                                        </p>
+                                    )}
+                                    <p className="small muted">
+                                        Optional. You can also bring your prescription to the store.
                                     </p>
-                                )}
-                                <p className="small muted">
-                                    Optional. You can also bring your prescription to the store.
-                                </p>
-                            </div>
+                                </div>
+                            )}
                         </>
                     )}
                     {step === 2 && (
@@ -517,9 +611,20 @@ export default function Checkout({
                                         name="branch"
                                         value={String(b.id)}
                                         selected={data.branch_id}
-                                        onSelect={(v) => setData('branch_id', v)}
+                                        onSelect={(v) => {
+                                            const next = branches.find((b) => String(b.id) === v)
+                                            setData({
+                                                ...data,
+                                                branch_id: v,
+                                                fulfillment: next?.terms.delivery_enabled
+                                                    ? data.fulfillment
+                                                    : 'pickup',
+                                            })
+                                        }}
                                         title={b.name}
-                                        description={[b.address, b.hours].filter(Boolean).join(' · ')}
+                                        description={[b.address, b.hours, b.terms.time_zone, b.terms.closures]
+                                            .filter(Boolean)
+                                            .join(' · ')}
                                     />
                                 ))}
                             </div>
@@ -530,9 +635,9 @@ export default function Checkout({
                                     selected={data.fulfillment}
                                     onSelect={(v) => setData('fulfillment', v)}
                                     title="Branch pickup"
-                                    description={shop.pickup || 'Collect with your pickup code when ready.'}
+                                    description={terms.pickup || 'Collect with your pickup code when ready.'}
                                 />
-                                {shop.delivery_enabled && (
+                                {terms.delivery_enabled && (
                                     <Choice
                                         name="fulfillment"
                                         value="delivery"
@@ -540,13 +645,16 @@ export default function Checkout({
                                         onSelect={(v) => setData('fulfillment', v)}
                                         title="Owner-arranged delivery"
                                         description={
-                                            shop.delivery ||
+                                            terms.delivery ||
                                             'The shop will confirm fees and hand over to an authorized representative.'
                                         }
                                     />
                                 )}
                             </div>
-                            {data.fulfillment === 'delivery' && (
+                            {data.fulfillment === 'delivery' && terms.delivery_areas && (
+                                <p>{terms.delivery_areas}</p>
+                            )}
+                            {needsAddress && (
                                 <label className="purchase-field">
                                     Delivery address
                                     <input
@@ -558,9 +666,24 @@ export default function Checkout({
                                     />
                                 </label>
                             )}
-                            {(errors.branch_id || errors.fulfillment || errors.address) && (
+                            {needsAddress && terms.postal_required && (
+                                <label className="purchase-field">
+                                    {terms.postal_label}
+                                    <input
+                                        required
+                                        maxLength={30}
+                                        autoComplete="postal-code"
+                                        value={data.postal}
+                                        onChange={(e) => setData('postal', e.target.value)}
+                                    />
+                                </label>
+                            )}
+                            {(errors.branch_id || errors.fulfillment || errors.address || errors.postal) && (
                                 <p role="alert" className="luma-field-err">
-                                    {errors.branch_id || errors.fulfillment || errors.address}
+                                    {errors.branch_id ||
+                                        errors.fulfillment ||
+                                        errors.address ||
+                                        errors.postal}
                                 </p>
                             )}
                             <div className="form-fields">
@@ -581,13 +704,13 @@ export default function Checkout({
                                     )}
                                 </label>
                                 <div className="purchase-field">
-                                    <label htmlFor="pickup-phone">Phone number (Ethiopia +251)</label>
+                                    <label htmlFor="pickup-phone">Phone number ({shop.dial_code})</label>
                                     <div className="phone-verify-row">
                                         <input
                                             id="pickup-phone"
                                             required
                                             type="tel"
-                                            placeholder="+251 91 000 0000"
+                                            placeholder={shop.dial_code}
                                             maxLength={30}
                                             autoComplete="tel"
                                             value={data.phone}
@@ -620,7 +743,13 @@ export default function Checkout({
                                     <dt>Fulfillment</dt>
                                     <dd>
                                         {data.fulfillment === 'delivery'
-                                            ? 'Owner-arranged delivery · ' + data.address
+                                            ? [
+                                                  'Owner-arranged delivery',
+                                                  needsAddress && data.address,
+                                                  needsAddress && terms.postal_required && data.postal,
+                                              ]
+                                                  .filter(Boolean)
+                                                  .join(' · ')
                                             : 'Branch pickup'}
                                     </dd>
                                 </div>
@@ -633,7 +762,7 @@ export default function Checkout({
                                 </div>
                                 <div>
                                     <dt>Lens preference</dt>
-                                    <dd>{activeLens.title}</dd>
+                                    <dd>{activeLens?.label}</dd>
                                 </div>
                                 <div>
                                     <dt>Prescription</dt>
@@ -641,7 +770,7 @@ export default function Checkout({
                                         {data.prescription
                                             ? data.prescription.name
                                             : manualEntered
-                                              ? `Manual Rx (${manualRx.odSph || '0.00'} / ${manualRx.osSph || '0.00'}, PD ${manualRx.pd} mm)`
+                                              ? 'Manual entry for ' + (wearer || 'wearer name needed')
                                               : 'Bring to store'}
                                     </dd>
                                 </div>
@@ -650,12 +779,17 @@ export default function Checkout({
                             <div className="pay-notice-banner">
                                 <MapPin size={20} />
                                 <strong>
-                                    {copy.nothingToPayPrefix} <Price amount={money(subtotal)} />{' '}
+                                    Request total <Price amount={money(quote?.total ?? subtotal)} />{' '}
                                     {copy.nothingToPaySuffix}
                                 </strong>
                             </div>
 
-                            {shop.policies && <p className="small muted">{shop.policies}</p>}
+                            {terms.handover_policy && <p className="small muted">{terms.handover_policy}</p>}
+                            {terms.policies && (
+                                <p className="small muted">
+                                    By submitting this request you accept the shop policies. {terms.policies}
+                                </p>
+                            )}
                             {!canReview && (
                                 <p className="luma-alert luma-alert--err" role="alert">
                                     Choose your branch and complete your contact details before submitting.
@@ -697,8 +831,12 @@ export default function Checkout({
                             </Button>
                         )}
                         {step === 3 ? (
-                            <Button key="submit" type="submit" disabled={processing || !canReview}>
-                                {processing ? copy.placingOrder : copy.placeOrder}
+                            <Button
+                                key="submit"
+                                type="submit"
+                                disabled={processing || preparingFile || !canReview}
+                            >
+                                {processing || preparingFile ? copy.placingOrder : copy.placeOrder}
                             </Button>
                         ) : (
                             <Button
@@ -727,10 +865,25 @@ export default function Checkout({
                         ))}
                     </div>
                     <div className="line total-row">
-                        <span>Frame subtotal</span>
+                        <span>Item subtotal</span>
                         <Price amount={money(subtotal)} className="summary-total" />
                     </div>
-                    <p className="small muted">{copy.vatIncluded}</p>
+                    {quote?.charges.map((c, i) => (
+                        <div className="line" key={i}>
+                            <span>
+                                {c.label}
+                                {c.included ? ' (included)' : ''}
+                            </span>
+                            <Price amount={money(c.amount)} />
+                        </div>
+                    ))}
+                    {quote && (
+                        <div className="line total-row" aria-live="polite">
+                            <strong>Request total</strong>
+                            <Price amount={money(quote.total)} className="summary-total" />
+                        </div>
+                    )}
+                    <p className="small muted">Any revised charges require your agreement before payment.</p>
                 </aside>
             </form>
 

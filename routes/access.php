@@ -17,6 +17,8 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
+    Route::post('/account/email/send', [AuthController::class, 'sendCode'])->middleware('throttle:3,15,verification-send-');
+    Route::post('/account/email/verify', [AuthController::class, 'verify'])->middleware('throttle:6,15,verification-attempt-');
     Route::get('/account', [AuthController::class, 'profile']);
     Route::post('/account/{action}', [AuthController::class, 'update'])
         ->whereIn('action', ['profile', 'password', 'sessions'])->middleware('throttle:12,1,profile-');
@@ -31,5 +33,5 @@ Route::middleware(['auth', 'staff', 'throttle:90,1,team-'])->prefix('admin')->gr
         ->whereNumber('user')->whereIn('action', ['roles', 'update', 'suspend', 'reactivate', 'revoke_sessions']);
     Route::post('/access/invitations', [InvitationController::class, 'invite'])->middleware('throttle:20,1,invitations-');
     Route::post('/access/invitations/{id}/{action}', [InvitationController::class, 'change'])
-        ->whereNumber('id')->whereIn('action',['resend', 'cancel'])->middleware('throttle:30,1,invitation-changes-');
+        ->whereNumber('id')->whereIn('action', ['resend', 'cancel'])->middleware('throttle:30,1,invitation-changes-');
 });

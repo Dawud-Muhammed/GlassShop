@@ -103,6 +103,11 @@ class InventoryController extends Controller
             abort_unless(DB::table('branches')->whereIn('id', [$branch, $data['destination_id']])->where('active', true)->orderBy('id')->sharedLock()->get()->count() === 2, 403);
             if (! DB::table('transfers')->insertOrIgnore($data + ['source_id' => $branch, 'actor_id' => $request->user()->id,
                 'status' => 'requested', 'created_at' => now(), 'updated_at' => now()])) {
+                $original = DB::table('transfers')->where('token', $data['token'])->firstOrFail();
+                if ($original->source_id !== $branch || $original->destination_id !== (int) $data['destination_id'] || $original->frame_id !== (int) $data['frame_id'] || $original->quantity !== (int) $data['quantity']) {
+                    Inventory::reject('The original request had different transfer details. Review the transfer before retrying.');
+                }
+
                 return;
             }
             $transfer = DB::table('transfers')->where('token', $data['token'])->first();
@@ -145,6 +150,10 @@ class InventoryController extends Controller
                 'reconcile' => [['short'], 'reconciled', 'recovery', $count],
             };
             if ($t->status === $to) {
+                if ($incoming && DB::table('stock_movements')->where('operation', "transfer:$id:$event")->value('quantity') !== $count) {
+                    Inventory::reject('This transfer already has a different confirmed quantity. Check its ledger before continuing.');
+                }
+
                 return;
             }
             if (! in_array($t->status, $from, true)) {
@@ -162,16 +171,16 @@ class InventoryController extends Controller
             if ($incoming) {
                 $changes['received'] = $count + ($t->received ?? 0);
             }
-            if (in_array($action,['reconcile', 'reject', 'cancel'])) {
+            if (in_array($action, ['reconcile', 'reject', 'cancel'])) {
                 $changes['resolution'] = $reason;
             }
             if ($action === 'reconcile' && $changes['received'] < $t->quantity) {
-                $move('shortage',$t->quantity - $changes['received']);
+                $move('shortage', $t->quantity - $changes['received']);
             }
             $query->update($changes);
-            $this->announce($t,$to,$branch);
+            $this->announce($t, $to, $branch);
         }, 3);
 
-        return back()->with('success','Transfer updated.');
+        return back()->with('success', 'Transfer updated.');
     }
 }

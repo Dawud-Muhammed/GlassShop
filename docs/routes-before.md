@@ -1,0 +1,66 @@
+# Local route inventory before this release
+
+- `GET|HEAD /` · web
+- `GET|HEAD /about` · web
+- `GET|HEAD /account` · web, auth
+- `POST /account/{action}` · web, auth, throttle:12,1,profile-
+- `GET|HEAD /admin` · web, auth, staff
+- `GET|HEAD /admin/access` · web, auth, staff, throttle:90,1,team-
+- `POST /admin/access/branches/{id?}` · web, auth, staff, throttle:90,1,team-
+- `POST /admin/access/invitations` · web, auth, staff, throttle:90,1,team-, throttle:20,1,invitations-
+- `POST /admin/access/invitations/{id}/{action}` · web, auth, staff, throttle:90,1,team-, throttle:30,1,invitation-changes-
+- `POST /admin/access/roles/{id?}` · web, auth, staff, throttle:90,1,team-
+- `POST /admin/access/team/{user}/{action}` · web, auth, staff, throttle:90,1,team-
+- `POST /admin/branding` · web, auth, staff, throttle:90,1,catalog-
+- `GET|HEAD /admin/catalog` · web, auth, staff, throttle:90,1,catalog-
+- `POST /admin/catalog/fields` · web, auth, staff, throttle:90,1,catalog-
+- `POST /admin/catalog/media/{frame}` · web, auth, staff, throttle:90,1,catalog-
+- `GET|HEAD /admin/catalog/preview/{frame}` · web, auth, staff, throttle:90,1,catalog-
+- `POST /admin/catalog/{product?}` · web, auth, staff, throttle:90,1,catalog-
+- `POST /admin/catalog/{product}/status` · web, auth, staff, throttle:90,1,catalog-
+- `GET|HEAD /admin/inventory` · web, auth, staff
+- `POST /admin/inventory` · web, auth, staff, throttle:60,1,stock-
+- `GET|HEAD /admin/orders` · web, auth, staff
+- `POST /admin/orders/{order}/{action}` · web, auth, staff, throttle:30,1,desk-actions-
+- `GET|HEAD /admin/payments` · web, auth, staff
+- `POST /admin/payments` · web, auth, staff, throttle:20,1,destinations-
+- `GET|HEAD /admin/reports` · web, auth, staff
+- `GET|HEAD /admin/reports/export` · web, auth, staff, throttle:10,1,export-
+- `GET|HEAD /admin/settings` · web, auth, staff, throttle:90,1,catalog-
+- `POST /admin/settings/content` · web, auth, staff, throttle:90,1,catalog-
+- `POST /admin/suppliers` · web, auth, staff, throttle:60,1,stock-
+- `POST /admin/switch` · web, auth, staff, throttle:90,1,team-
+- `POST /admin/transfers` · web, auth, staff, throttle:60,1,stock-
+- `POST /admin/transfers/{id}` · web, auth, staff, throttle:60,1,stock-
+- `GET|HEAD /bag` · web
+- `PUT /bag/{frame}` · web
+- `GET|HEAD /catalog-media/{asset}` · web
+- `GET|HEAD /checkout` · web, auth, customer
+- `GET|HEAD /contact` · web
+- `GET|HEAD /forgot-password` · web, guest
+- `POST /forgot-password` · web, guest, throttle:5,1,forgot-
+- `GET|HEAD /frames/{frame}` · web
+- `GET|HEAD /login` · web, guest
+- `POST /login` · web, guest, throttle:10,1,login-
+- `POST /logout` · web, auth
+- `GET|HEAD /notifications` · web, auth
+- `POST /notifications/read` · web, auth, throttle:60,1,inbox-
+- `POST /orders` · web, auth, customer, throttle:20,1,checkout-
+- `GET|HEAD /orders` · web, auth, customer
+- `GET|HEAD /orders/{order}/files/{type}/{id}` · web, auth, throttle:30,1,downloads-
+- `GET|HEAD /orders/{order}/prescription` · web, auth, throttle:30,1,downloads-
+- `GET|HEAD /orders/{order}/receipts/{id}` · web, auth, throttle:30,1,downloads-
+- `POST /orders/{order}/{action}` · web, auth, customer, throttle:30,1,shop-actions-
+- `GET|HEAD /policies` · web
+- `GET|HEAD /products/{product:slug}` · web
+- `GET|HEAD /register` · web, guest
+- `POST /register` · web, guest, throttle:5,1,register-
+- `GET|HEAD /reset-password` · web, guest
+- `POST /reset-password` · web, guest, throttle:10,1,reset-
+- `GET|HEAD /shop-icon/{hash}` · 
+- `GET|HEAD /shop-logo/{hash}` · 
+- `GET|HEAD /staff/activate` · web, guest
+- `POST /staff/activate` · web, guest, throttle:10,1,activation-
+- `GET|HEAD /staff/login` · web, guest
+- `POST /staff/login` · web, guest, throttle:10,1,staff-login-
+- `GET|HEAD /up` · 

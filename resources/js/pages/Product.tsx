@@ -1,14 +1,15 @@
-import { ShopHead as Head } from '../components/ShopHead'
-import { Link } from '@inertiajs/react'
+import { Breadcrumbs, ShopHead as Head } from '../components/ShopHead'
+import { Link, usePage } from '@inertiajs/react'
 import { useState } from 'react'
-import { ArrowLeft, Box, Glasses, Rotate3D, RotateCcw, ShoppingCart, Ruler, ScanFace } from 'lucide-react'
-import { Badge, Button, Price } from '../components/ui/Primitives'
+import { ArrowLeft, Box, Glasses, Rotate3D, RotateCcw, Ruler, ScanFace } from 'lucide-react'
+import { Badge, Price } from '../components/ui/Primitives'
 import { useCartDrawer } from '../context/CartDrawerContext'
 import { FrameArt } from '../FrameArt'
 import { copy } from '../copy'
 import { OpticalScene } from '../optics/OpticalScene'
-import { money, type Shape } from '../types'
+import { money, type Shape, type Shared } from '../types'
 
+import { SaveFrame, AddToBag, SizeGuide, isAccessory, productHref } from '../components/ProductCard'
 import { FrameGallery } from '../components/FrameGallery'
 import type { Listing as Frame } from '../catalog'
 
@@ -40,7 +41,9 @@ const FACE_GUIDE: Record<Shape, { bestFor: string; bridgeNote: string; profileNo
 type Props = {
     frame: Frame
     finishes: { label: string; color: string }[]
-    variants: Pick<Frame, 'id' | 'sku' | 'finish' | 'size' | 'fit' | 'color'>[]
+    variants: (Pick<Frame, 'id' | 'sku' | 'finish' | 'size' | 'fit' | 'color' | 'locations'> & {
+        stock?: number
+    })[]
     preview: boolean
     labels: Record<string, string>
 }
@@ -48,6 +51,17 @@ export default function Product(props: Props) {
     return <ProductDetails key={props.frame.id} {...props} />
 }
 function ProductDetails({ frame: f, variants, preview, labels, finishes }: Props) {
+    const {
+        props: { shop },
+        url,
+    } = usePage<Shared>()
+    const requested = new URL(url, location.origin).searchParams.get('branch')
+    const branch = preview
+        ? undefined
+        : variants.flatMap((v) => v.locations || []).find((b) => String(b.id) === requested)
+    const branchId = branch ? String(branch.id) : undefined
+    const accessory = isAccessory(f)
+    const [mobile, setMobile] = useState(false)
     const product = f.product
     const specs = Object.entries({
         Brand: product.brand,
@@ -62,20 +76,17 @@ function ProductDetails({ frame: f, variants, preview, labels, finishes }: Props
         Warranty: product.warranty,
         'UV protection': product.uv,
         ...Object.fromEntries(
-            Object.entries(product.specifications).map(([key, value]) => [labels[key], value]),
+            Object.entries(product.specifications ?? {}).map(([key, value]) => [labels[key], value]),
         ),
     }).filter(([, value]) => Boolean(value))
-    const { bagMap, busyIds, updateQuantity } = useCartDrawer()
+    const { bagMap } = useCartDrawer()
     const [webglOk, setWebglOk] = useState(true)
-    const [view3d, setView3d] = useState(() =>
-        typeof window !== 'undefined' ? !window.matchMedia('(prefers-reduced-motion: reduce)').matches : true,
-    )
+    // Keep the matching artwork on the critical path. Load the optional viewer on demand.
+    const [view3d, setView3d] = useState(false)
     const [previewColor, setPreviewColor] = useState(f.color)
     const [previewSun, setPreviewSun] = useState(f.sun)
 
     const count = bagMap[f.id] || 0
-    const busy = Boolean(busyIds[f.id])
-    const maxAllowed = Math.min(f.stock, 10)
     const fit = fitFor(f)
     const guide = FACE_GUIDE[f.shape]
 
@@ -93,20 +104,29 @@ function ProductDetails({ frame: f, variants, preview, labels, finishes }: Props
             })),
     ]
 
-    function reserve() {
-        updateQuantity(f.id, count + 1, true)
-    }
-
     return (
-        <section className="wrap product-page">
+        <section className={'wrap product-page' + (mobile ? ' mobile-preview' : '')}>
             <Head title={f.name} />
+            <Breadcrumbs />
+            {preview && (
+                <button
+                    type="button"
+                    aria-pressed={mobile}
+                    className="btn secondary"
+                    onClick={() => setMobile(!mobile)}
+                >
+                    {mobile ? 'Desktop preview' : 'Mobile preview'}
+                </button>
+            )}
             <Link href={preview ? '/admin/catalog?edit=' + product.id : '/#collection'} className="back-link">
                 <ArrowLeft size={17} /> {preview ? 'Preview · Back to editor' : copy.allFrames}
             </Link>
 
             <div className="product-layout">
                 <div className="product-media">
-                    {f.media.length > 0 ? (
+                    {accessory && !f.media.length ? (
+                        <div className="product-stage">Photo unavailable</div>
+                    ) : f.media.length > 0 ? (
                         <FrameGallery frame={f} />
                     ) : (
                         <>
@@ -163,10 +183,17 @@ function ProductDetails({ frame: f, variants, preview, labels, finishes }: Props
                     <div className="product-content">
                         <div className="line">
                             <span className="eyebrow">
-                                {f.sku} · {f.sun ? copy.kindSun : copy.kindOptical} · {product.silhouette}
+                                {f.sku} · {product.category}
+                                {!accessory && ' · ' + product.silhouette}
                             </span>
                             {f.stock === undefined ? null : f.stock === 0 ? (
                                 <Badge tone="err">{copy.soldOut}</Badge>
+                            ) : branch ? (
+                                f.locations?.some((l) => l.id === branch.id) ? (
+                                    <Badge tone="ok">Available at {branch.name}</Badge>
+                                ) : (
+                                    <Badge tone="warn">Unavailable at {branch.name}</Badge>
+                                )
                             ) : f.stock <= 3 ? (
                                 <Badge tone="warn">{f.stock} left in store</Badge>
                             ) : (
@@ -174,7 +201,23 @@ function ProductDetails({ frame: f, variants, preview, labels, finishes }: Props
                             )}
                         </div>
 
-                        <h1>{f.name}</h1>
+                        <div className="line">
+                            <h1>{f.name}</h1>
+                            {!preview && <SaveFrame frame={f} />}
+                        </div>
+                        {branch && (
+                            <div className="small row">
+                                Selected branch · {branch.name}{' '}
+                                <Link className="under" preserveScroll href={productHref(f)}>
+                                    Show all branches
+                                </Link>
+                            </div>
+                        )}
+                        {f.locations?.length ? (
+                            <p className="small muted">
+                                Available at {f.locations.map((b) => b.name).join(', ')}
+                            </p>
+                        ) : null}
                         <div>
                             <Price amount={money(f.price)} className="product-price" />
                             {f.discount_price && (
@@ -183,28 +226,37 @@ function ProductDetails({ frame: f, variants, preview, labels, finishes }: Props
                         </div>
                         {variants.length > 1 && (
                             <div className="gallery-options" aria-label="Choose a variant">
-                                {variants.map((v) => (
-                                    <Link
-                                        key={v.id}
-                                        aria-current={v.id === f.id ? 'page' : undefined}
-                                        href={
-                                            preview
-                                                ? '/admin/catalog/preview/' + v.id
-                                                : '/products/' +
-                                                  product.slug +
-                                                  '?sku=' +
-                                                  encodeURIComponent(v.sku)
-                                        }
-                                    >
-                                        <span className="swatch" style={{ background: v.color }} />
-                                        {v.finish} · {v.size || v.fit + ' mm'}
-                                    </Link>
-                                ))}
+                                {variants.map((v) => {
+                                    const reason = preview
+                                        ? ''
+                                        : !v.stock
+                                          ? copy.soldOut
+                                          : branch && !v.locations?.some((l) => l.id === branch.id)
+                                            ? 'Unavailable at this branch'
+                                            : ''
+                                    return (
+                                        <Link
+                                            key={v.id}
+                                            aria-current={v.id === f.id ? 'page' : undefined}
+                                            preserveScroll
+                                            href={
+                                                preview
+                                                    ? '/admin/catalog/preview/' + v.id
+                                                    : productHref({ ...f, sku: v.sku }, branchId)
+                                            }
+                                        >
+                                            <span className="swatch" style={{ background: v.color }} />
+                                            {reason && 'View '}
+                                            {v.finish} · {v.size || (v.fit ? v.fit + ' mm' : v.sku)}
+                                            {reason && ` · ${reason}`}
+                                        </Link>
+                                    )
+                                })}
                             </div>
                         )}
                         <p className="measure product-desc">{f.description}</p>
 
-                        {!f.media.length && (
+                        {!accessory && !f.media.length && (
                             <>
                                 <div className="variant-block">
                                     <div className="line">
@@ -282,20 +334,7 @@ function ProductDetails({ frame: f, variants, preview, labels, finishes }: Props
                         )}
                         {!preview && (
                             <>
-                                <Button
-                                    full
-                                    onClick={reserve}
-                                    disabled={busy || !f.stock || count >= maxAllowed}
-                                >
-                                    <ShoppingCart size={17} />
-                                    {!f.stock
-                                        ? copy.soldOut
-                                        : count >= maxAllowed
-                                          ? copy.bagLimitReached
-                                          : count > 0
-                                            ? copy.addAnotherPair
-                                            : copy.reserveForPickup}
-                                </Button>
+                                <AddToBag frame={f} branch={branchId} />
 
                                 {count > 0 && (
                                     <div role="status" className="line bag-note">
@@ -323,12 +362,15 @@ function ProductDetails({ frame: f, variants, preview, labels, finishes }: Props
                                     {f.finish}
                                 </dd>
                             </div>
-                            <div>
-                                <dt>Size</dt>
-                                <dd className="tabular">
-                                    {f.size} {f.fit} mm
-                                </dd>
-                            </div>
+                            {!accessory && (
+                                <div>
+                                    <dt>Size</dt>
+                                    <dd className="tabular">
+                                        {f.size} {f.fit && f.fit + ' mm'}
+                                        <SizeGuide frame={f} />
+                                    </dd>
+                                </div>
+                            )}
                             {specs.map(([label, value]) => (
                                 <div key={label}>
                                     <dt>{label}</dt>
@@ -339,64 +381,74 @@ function ProductDetails({ frame: f, variants, preview, labels, finishes }: Props
                     </div>
                 </aside>
             </div>
-            <div className="product-guides">
-                {/* Fit & Size Table */}
-                <div className="product-details-section">
-                    <h2>
-                        <Ruler /> Fit &amp; measurements
-                    </h2>
-                    <table className="fit-table">
-                        <tbody>
-                            <tr>
-                                <th>{copy.fitLens}</th>
-                                <td className="tabular">{fit.lens} mm</td>
-                            </tr>
-                            <tr>
-                                <th>{copy.fitBridge}</th>
-                                <td className="tabular">{fit.bridge} mm</td>
-                            </tr>
-                            <tr>
-                                <th>{copy.fitTemple}</th>
-                                <td className="tabular">{fit.temple} mm</td>
-                            </tr>
-                            <tr>
-                                <th>{f.frame_width ? 'Frame width' : 'Estimated frame width'}</th>
-                                <td className="tabular">
-                                    {f.frame_width || fit.totalWidth} mm ({fit.faceWidth})
-                                </td>
-                            </tr>
-                            {f.lens_height && (
-                                <tr>
-                                    <th>Lens height</th>
-                                    <td className="tabular">{f.lens_height} mm</td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
-                </div>
-
-                {product.silhouette === f.shape && (
+            {!accessory && (
+                <div className="product-guides">
+                    {/* Fit & Size Table */}
                     <div className="product-details-section">
                         <h2>
-                            <ScanFace /> {copy.faceShapeGuide}
+                            <Ruler /> Fit &amp; measurements
                         </h2>
-                        <dl className="specs-list">
-                            <div>
-                                <dt>Recommended faces</dt>
-                                <dd>{guide.bestFor}</dd>
-                            </div>
-                            <div>
-                                <dt>Bridge &amp; pads</dt>
-                                <dd>{guide.bridgeNote}</dd>
-                            </div>
-                            <div>
-                                <dt>Proportion</dt>
-                                <dd>{guide.profileNote}</dd>
-                            </div>
-                        </dl>
+                        <table className="fit-table">
+                            <tbody>
+                                <tr>
+                                    <th>{shop.dimensions.lens_width}</th>
+                                    <td className="tabular">
+                                        {f.lens_width ? f.lens_width + ' mm' : 'Unspecified'}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>{shop.dimensions.bridge_width}</th>
+                                    <td className="tabular">
+                                        {f.bridge_width ? f.bridge_width + ' mm' : 'Unspecified'}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>{shop.dimensions.temple_length}</th>
+                                    <td className="tabular">
+                                        {f.temple_length ? f.temple_length + ' mm' : 'Unspecified'}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>{shop.dimensions.frame_width}</th>
+                                    <td className="tabular">
+                                        {f.frame_width
+                                            ? f.frame_width + ' mm (' + fit.faceWidth + ')'
+                                            : 'Unspecified'}
+                                    </td>
+                                </tr>
+                                {f.lens_height && (
+                                    <tr>
+                                        <th>{shop.dimensions.lens_height}</th>
+                                        <td className="tabular">{f.lens_height} mm</td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
                     </div>
-                )}
-            </div>
+
+                    {product.silhouette === f.shape && (
+                        <div className="product-details-section">
+                            <h2>
+                                <ScanFace /> {copy.faceShapeGuide}
+                            </h2>
+                            <dl className="specs-list">
+                                <div>
+                                    <dt>Recommended faces</dt>
+                                    <dd>{guide.bestFor}</dd>
+                                </div>
+                                <div>
+                                    <dt>Bridge &amp; pads</dt>
+                                    <dd>{guide.bridgeNote}</dd>
+                                </div>
+                                <div>
+                                    <dt>Proportion</dt>
+                                    <dd>{guide.profileNote}</dd>
+                                </div>
+                            </dl>
+                        </div>
+                    )}
+                </div>
+            )}
         </section>
     )
 }

@@ -21,9 +21,9 @@
 }
 .branch-picker select {
   height: 44px;
-  color: white;
-  background: var(--white-12);
-  border: 1px solid var(--white-60);
+  color: var(--cobalt);
+  background: var(--glass);
+  border: 1px solid var(--rim);
   border-radius: 10px;
   padding: 0 10px;
   cursor: pointer;
@@ -33,8 +33,9 @@
   background: white;
 }
 .desk-tabs {
-  overflow-x: auto;
-  padding: 6px var(--gutter);
+  flex-direction: column;
+  align-items: stretch;
+  padding: 6px;
   border-bottom: 1px solid var(--ink-12);
   background: white;
   scrollbar-width: thin;
@@ -46,7 +47,7 @@
   font-weight: 700;
   font-size: 0.9rem;
   color: var(--ink-60);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   border-radius: 10px;
 }
 .desk-tabs a[aria-current],
@@ -55,12 +56,14 @@
   background: var(--ink-8);
 }
 .work-surface {
-  background: linear-gradient(var(--ice), #f8faff);
+  background: white;
   padding-bottom: 36px;
 }
-.desk {
+.desk:where(:not(.wrap)) {
   width: min(calc(100% - 2 * var(--gutter)), 1380px);
   margin-inline: auto;
+}
+.desk {
   padding-block: clamp(22px, 3vw, 48px);
   overflow-wrap: anywhere;
   font-size: 0.96rem;
@@ -89,7 +92,7 @@
   background: white;
   border: 1px solid var(--ink-12);
   border-radius: 18px;
-  box-shadow: 0 5px 20px #06195307;
+  box-shadow: var(--glass-shadow);
   padding: var(--gap);
   min-width: 0;
 }
@@ -115,7 +118,8 @@
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
   color: white;
-  background: var(--cobalt);
+  background: var(--action);
+  box-shadow: var(--action-rim);
   line-height: 1.22;
   font-size: 0.9rem;
   font-weight: 750;
@@ -123,12 +127,14 @@
 }
 .desk .btn.secondary {
   background: white;
-  border-color: var(--ink-20);
-  color: var(--cobalt-dark);
+  border-color: var(--rim);
+  color: var(--cobalt);
+  box-shadow: var(--glass-highlight);
 }
 .desk .btn.danger {
   background: var(--rose-soft);
   color: var(--status-err);
+  box-shadow: none;
 }
 .desk .btn:hover:not(:disabled),
 .desk .btn[aria-pressed='true'] {
@@ -246,11 +252,11 @@
   color: var(--ink-60);
 }
 .metric.primary {
-  background: var(--metal);
-  color: white;
+  background: var(--glass);
+  color: var(--cobalt);
 }
 .metric.primary .line {
-  color: white;
+  color: var(--ink);
 }
 .desk [role='alert'],
 .desk-errors {
@@ -419,4 +425,100 @@
 }
 .desk-commands a:hover {
   color: var(--cobalt);
+}
+
+.page-content {
+  display: contents;
+}
+.workspace {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+.work-surface {
+  min-width: 0;
+}
+.desk-rail {
+  background: white;
+  padding: 8px var(--gutter);
+  border-bottom: 1px solid var(--ink-12);
+}
+.desk-tools,
+.desk-path {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.desk-path {
+  color: var(--cobalt);
+  font-size: 0.94rem;
+  font-weight: 720;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.desk-path svg,
+.desk-tabs svg {
+  flex: none;
+}
+.desk-tools .desk-search {
+  margin: 0 0 0 auto;
+  color: var(--cobalt);
+  box-shadow: var(--glass-highlight);
+}
+.desk-rail > .desk-tabs {
+  display: none;
+}
+.desk-drawer {
+  margin-left: 0;
+  margin-right: auto;
+}
+.desk-tabs a[aria-current] {
+  box-shadow: inset 3px 0 var(--cobalt);
+  font-weight: 800;
+}
+@media screen and (min-width: 1200px) {
+  .workspace {
+    grid-template-columns: 240px minmax(0, 1fr);
+    width: min(100%, 1672px);
+    margin-inline: auto;
+  }
+  .work-surface {
+    --gutter: clamp(20px, 2.5vw, 40px);
+  }
+  .desk-rail {
+    position: sticky;
+    top: var(--nav-height);
+    align-self: start;
+    padding: 24px 10px;
+    max-height: calc(100dvh - var(--nav-height));
+    overflow-y: auto;
+    border: 0;
+    border-right: 1px solid var(--ink-12);
+    scrollbar-width: thin;
+  }
+  .desk-tools {
+    flex-wrap: wrap;
+    margin: 0 8px 12px;
+  }
+  .desk-tools .desk-search {
+    width: 100%;
+    margin-top: 8px;
+  }
+  .desk-search::before {
+    content: 'Quick navigation';
+    font-size: 0.88rem;
+  }
+  .desk-rail > .desk-tabs {
+    display: flex;
+    border-bottom: 0;
+  }
+  .desk-tools .desk-menu {
+    display: none;
+  }
+}
+@media print {
+  .desk-rail {
+    display: none;
+  }
 }

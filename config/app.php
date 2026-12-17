@@ -65,7 +65,9 @@ return [
     |
     */
 
-    'timezone' => 'Africa/Addis_Ababa',
+    // Existing timestamp-without-zone columns hold Addis Ababa wall time.
+    // New installs pin storage to UTC. Never reinterpret existing data in place.
+    'timezone' => env('DB_TIME_ZONE', 'Africa/Addis_Ababa'),
 
     /*
     |--------------------------------------------------------------------------

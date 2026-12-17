@@ -1,16 +1,22 @@
 import { ShopHead as Head } from '../components/ShopHead'
-import { Link, usePage } from '@inertiajs/react'
+import { Link, router, usePage } from '@inertiajs/react'
 import { ArrowLeft, MapPin, ShoppingCart } from 'lucide-react'
 import { BagLines, BagTotal } from '../components/CartDrawer'
 import { useCartDrawer } from '../context/CartDrawerContext'
 import { copy } from '../copy'
 import type { BagItem, Shared } from '../types'
 
-export default function Bag({ items }: { items: BagItem[] }) {
-    const { errors } = usePage<Shared>().props
-    const { bagMap, bagCount } = useCartDrawer()
+export default function Bag({
+    items,
+    branches,
+}: {
+    items: BagItem[]
+    branches: { id: number; name: string }[]
+}) {
+    const { errors, preferredBranch } = usePage<Shared>().props
+    const { bagMap, bagCount, busyIds } = useCartDrawer()
     const entries = items
-        .map(({ frame }) => ({ frame, id: frame.id, quantity: bagMap[frame.id] }))
+        .map(({ frame, variants }) => ({ frame, variants, id: frame.id, quantity: bagMap[frame.id] }))
         .filter(({ quantity }) => quantity > 0)
 
     return (
@@ -20,9 +26,9 @@ export default function Bag({ items }: { items: BagItem[] }) {
                 {copy.navBag} <span className="bag-count tabular">{bagCount}</span>
             </h1>
 
-            {(errors.bag || errors.quantity) && (
+            {(errors.bag || errors.quantity || errors.branch_id) && (
                 <div role="alert" className="luma-alert luma-alert--err">
-                    {errors.bag || errors.quantity}
+                    {errors.bag || errors.quantity || errors.branch_id}
                 </div>
             )}
 
@@ -50,9 +56,33 @@ export default function Bag({ items }: { items: BagItem[] }) {
                     </div>
                     <aside className="summary-card">
                         <h2>Order summary</h2>
-                        <div className="row small">
-                            <MapPin size={17} /> Choose a branch at checkout
-                        </div>
+                        <label className="stack">
+                            <span className="row small">
+                                <MapPin size={17} /> Preferred pickup branch
+                            </span>
+                            <select
+                                className="bag-branch"
+                                disabled={Object.values(busyIds).some(Boolean)}
+                                value={preferredBranch || ''}
+                                onChange={(e) =>
+                                    router.put(
+                                        '/bag-branch',
+                                        { branch_id: e.target.value },
+                                        { preserveScroll: true },
+                                    )
+                                }
+                            >
+                                <option value="">Choose at checkout</option>
+                                {branches.map((b) => (
+                                    <option key={b.id} value={b.id}>
+                                        {b.name}
+                                    </option>
+                                ))}
+                            </select>
+                            <span className="small muted">
+                                Availability for the full bag is checked at checkout.
+                            </span>
+                        </label>
                         <BagTotal entries={entries} />
                     </aside>
                 </div>

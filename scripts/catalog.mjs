@@ -133,7 +133,7 @@ try {
     await page.locator('.model-feature canvas').waitFor({ state: 'visible' })
     console.log('Spotlight OK')
     await page.goto(app + '/products/' + slug)
-    await page.getByText('ETB 1,650.25').first().waitFor()
+    await page.getByText('1,650.25 ETB').first().waitFor()
     await page.getByText(/Oak · 51/).click()
     await page.waitForURL(/sku=/)
     console.log('Variant navigation OK')
@@ -154,6 +154,7 @@ try {
     await page.goto(app + '/products/' + slug)
     await submit('3D')
     await page.getByText('3D view unavailable').waitFor()
+    await page.locator('.catalog-model img').evaluate((img) => img.decode())
     assert.ok(
         await page.locator('.catalog-model img').evaluate((img) => img.complete && img.naturalWidth > 0),
     )
@@ -162,6 +163,7 @@ try {
     await field('name', 'Model renamed')
     await submit('Save product')
     await page.getByRole('heading', { name: 'Model renamed' }).waitFor()
+    page.once('dialog', (dialog) => dialog.accept())
     await submit('Archive')
     await page.getByRole('button', { name: 'Return to draft' }).waitFor()
     const result = await page.goto(app + '/products/' + slug)

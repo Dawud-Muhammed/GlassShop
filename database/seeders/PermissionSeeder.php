@@ -15,7 +15,7 @@ class PermissionSeeder extends Seeder
             DB::table('permissions')->insertOrIgnore(array_map(fn ($key) => ['key' => $key], $keys));
             $templates = [
                 'Owner' => $keys,
-                'Branch Manager' => array_diff($keys, ['branches.create', 'branches.deactivate', 'settings.update', 'content.manage', 'payments.manage', 'reports.consolidate', 'prescriptions.download', 'prescriptions.review']),
+                'Branch Manager' => array_diff($keys, ['branches.create', 'branches.deactivate', 'settings.update', 'settings.finance', 'settings.restore', 'seo.view', 'seo.manage', 'seo.publish', 'analytics.manage', 'content.manage', 'payments.manage', 'reports.consolidate', 'prescriptions.download', 'prescriptions.review']),
                 'Cashier' => ['orders.view', 'customers.view', 'orders.complete', 'payments.view', 'payments.verify', 'payments.reject', 'payments.download', 'refunds.view', 'notifications.view'],
                 'Inventory Manager' => array_filter($keys, fn ($k) => in_array(explode('.', $k)[0], ['inventory', 'products', 'transfers', 'categories', 'media', 'attributes', 'notifications'])),
                 'Sales Assistant' => ['products.view', 'inventory.view', 'orders.view', 'orders.accept', 'orders.reject', 'orders.quote', 'customers.view', 'notifications.view'],

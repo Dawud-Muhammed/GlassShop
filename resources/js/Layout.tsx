@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
     ArrowUpRight,
     Bell,
@@ -7,16 +7,43 @@ import {
     LogOut,
     MapPin,
     Search,
-    ShoppingCart,
+    ShoppingBag,
     UserRound,
     X,
 } from 'lucide-react'
-import { BranchPicker, DeskNav } from './components/DeskNav'
 import { CartDrawer } from './components/CartDrawer'
 import { ShopMark } from './components/ShopMark'
 import { CartDrawerProvider, useCartDrawer } from './context/CartDrawerContext'
 import { copy } from './copy'
-import type { Shared } from './types'
+import { setRegion, type Shared } from './types'
+
+// Cache module code only. Permission checks and branch data come from each page.
+type WorkspaceTools = typeof import('./components/DeskNav')
+let loaded: WorkspaceTools | undefined
+export async function loadWorkspace() {
+    loaded ??= await import('./components/DeskNav')
+    return loaded
+}
+
+function useWorkspace(active: boolean) {
+    const [tools, setTools] = useState(() => loaded)
+    const [failed, setFailed] = useState(false)
+    useEffect(() => {
+        if (!active || tools) return
+        let cancelled = false
+        loadWorkspace()
+            .then((value) => {
+                if (!cancelled) setTools(value)
+            })
+            .catch(() => {
+                if (!cancelled) setFailed(true)
+            })
+        return () => {
+            cancelled = true
+        }
+    }, [active, tools])
+    return { tools, failed }
+}
 
 function Logo() {
     const { shop } = usePage<Shared>().props
@@ -36,6 +63,7 @@ function LayoutInner({ children }: { children: ReactNode }) {
             shop,
             workspace,
             unread,
+            saved,
             errors,
         },
         component,
@@ -45,30 +73,81 @@ function LayoutInner({ children }: { children: ReactNode }) {
     const navRef = useRef<HTMLDialogElement>(null)
     const [toast, setToast] = useState('')
     const [scrolled, setScrolled] = useState(() => window.scrollY > 48)
+    setRegion(shop)
+    useEffect(() => {
+        const tokens = document.documentElement.style
+        tokens.setProperty('--cobalt', shop.primary)
+        tokens.setProperty('--rose', shop.accent)
+        if (shop.primary !== '#101dc4')
+            tokens.setProperty('--cobalt-dark', 'color-mix(in srgb,var(--cobalt),black 18%)')
+        else tokens.removeProperty('--cobalt-dark')
+        if (shop.accent !== '#cc0b40')
+            tokens.setProperty('--rose-dark', 'color-mix(in srgb,var(--rose),black 15%)')
+        else tokens.removeProperty('--rose-dark')
+        if (shop.typography === 'DM Sans') tokens.removeProperty('--font-sans')
+        else
+            tokens.setProperty(
+                '--font-sans',
+                shop.typography === 'Georgia' ? 'Georgia, serif' : 'system-ui, sans-serif',
+            )
+    }, [shop])
     const home = component === 'Store'
 
     useEffect(() => {
         navRef.current?.close()
         setToast(success || '')
+        if (!success) return
         const timer = window.setTimeout(() => setToast(''), 4200)
         return () => window.clearTimeout(timer)
     }, [url, success])
 
     useEffect(() => {
         if (!home) return
-        const sync = () => setScrolled(window.scrollY > 48)
+        let last: boolean | undefined
+        const sync = () => {
+            const next = window.scrollY > 48
+            if (next !== last) setScrolled(next)
+            last = next
+        }
         sync()
         window.addEventListener('scroll', sync, { passive: true })
         return () => window.removeEventListener('scroll', sync)
     }, [home])
 
     const inDesk = !!workspace && url.startsWith('/admin')
+    const { tools, failed } = useWorkspace(inDesk)
+    const [searchOpen, showSearch] = useState(false)
+    // Listen before the lazy workspace tools mount so the first shortcut is kept.
+    useLayoutEffect(() => {
+        if (!inDesk) return
+        const keydown = (event: KeyboardEvent) => {
+            if (
+                (event.metaKey || event.ctrlKey) &&
+                event.key.toLowerCase() === 'k' &&
+                !document.querySelector('dialog[open]')
+            ) {
+                event.preventDefault()
+                showSearch(true)
+            }
+        }
+        document.addEventListener('keydown', keydown)
+        return () => document.removeEventListener('keydown', keydown)
+    }, [inDesk])
     const updates = !!user && (!workspace || workspace.permissions.includes('notifications.view'))
     const categories = (
         <>
             <Link href="/?kind=optical#collection">{copy.navEyeglasses}</Link>
             <Link href="/?kind=sun#collection">{copy.navSunglasses}</Link>
-            <Link href="/#fit">{copy.navFitGuide}</Link>
+            <Link href="/frames">Browse all frames</Link>
+            <Link href="/collections">Collections</Link>
+        </>
+    )
+    const services = (
+        <>
+            <Link href="/branches">Branches</Link>
+            <Link href="/sizing">Measurements</Link>
+            <Link href="/services">Services</Link>
+            <Link href="/faq">Frequently asked questions</Link>
         </>
     )
 
@@ -82,6 +161,7 @@ function LayoutInner({ children }: { children: ReactNode }) {
             {!workspace && (
                 <Link href={user ? '/orders' : '/login'}>{user ? copy.navMyOrders : copy.navSignIn}</Link>
             )}
+            <Link href="/saved">Saved items ({saved.length})</Link>
             {user && <Link href="/account">Profile &amp; security</Link>}
             {updates && <Link href="/notifications">Notifications ({unread})</Link>}
             {user ? (
@@ -94,23 +174,28 @@ function LayoutInner({ children }: { children: ReactNode }) {
         </>
     )
 
+    const header = ['site-header']
+    if (home) {
+        header.push('site-header--home')
+        if (!shop.heroUrl) header.push('wrap')
+        if (!scrolled) header.push('site-header--clear')
+    }
+
     return (
         <>
             <a className="skip" href="#main">
                 {copy.skipToContent}
             </a>
-            <header
-                className={`site-header${home ? ' site-header--home' : ''}${home && !scrolled ? ' site-header--clear' : ''}`}
-                data-surface="ink"
-            >
+            <header className={header.join(' ')}>
                 <div className="nav">
                     <Logo />
                     <nav className="nav-actions" aria-label="Navigation">
-                        {inDesk && <BranchPicker />}
+                        {inDesk && (tools ? <tools.BranchPicker /> : <span className="branch-picker" />)}
                         {updates && (
                             <Link
                                 className="luma-icon-btn bag-link"
                                 href="/notifications"
+                                title="Notifications"
                                 aria-label={`Notifications, ${unread} unread`}
                             >
                                 <Bell />
@@ -120,6 +205,7 @@ function LayoutInner({ children }: { children: ReactNode }) {
                         {!inDesk && (
                             <Link
                                 className="luma-icon-btn"
+                                title={copy.navSearch}
                                 aria-label={copy.navSearch}
                                 href="/?search=1#collection"
                                 onClick={(event) => {
@@ -136,6 +222,7 @@ function LayoutInner({ children }: { children: ReactNode }) {
                             type="button"
                             className="luma-icon-btn"
                             aria-label="Account and navigation"
+                            title={user?.name || 'Account'}
                             aria-haspopup="dialog"
                             onClick={() => navRef.current?.showModal()}
                         >
@@ -146,10 +233,11 @@ function LayoutInner({ children }: { children: ReactNode }) {
                                 type="button"
                                 className="luma-icon-btn bag-link"
                                 onClick={() => setOpen(true)}
+                                title={copy.navBag}
                                 aria-label={`${copy.navBag}, ${bagCount}`}
                                 aria-haspopup="dialog"
                             >
-                                <ShoppingCart />
+                                <ShoppingBag />
                                 {bagCount > 0 && <b className="tabular">{bagCount}</b>}
                             </button>
                         )}
@@ -181,6 +269,7 @@ function LayoutInner({ children }: { children: ReactNode }) {
                         {accountLinks}
                         <hr />
                         {categories}
+                        {services}
                         <Link href="/bag">
                             {copy.navBag} ({bagCount})
                         </Link>
@@ -198,44 +287,56 @@ function LayoutInner({ children }: { children: ReactNode }) {
                 </div>
             )}
 
-            {inDesk && <DeskNav />}
-            <main id="main" className={inDesk ? 'work-surface' : undefined}>
-                {inDesk && Object.keys(errors).length > 0 && (
-                    <div className="wrap desk-errors" role="alert">
-                        {[...new Set(Object.values(errors))].map((e, i) => (
-                            <p key={i}>{e}</p>
-                        ))}
-                    </div>
-                )}
-                {children}
-            </main>
+            <div className={inDesk ? 'workspace' : 'page-content'}>
+                {inDesk &&
+                    (tools ? (
+                        <tools.DeskNav searchOpen={searchOpen} showSearch={showSearch} />
+                    ) : (
+                        <div className="desk-rail" role="status">
+                            {failed ? (
+                                <a className="under" href={url}>
+                                    Reload workspace navigation
+                                </a>
+                            ) : (
+                                'Loading navigation…'
+                            )}
+                        </div>
+                    ))}
+                <main id="main" className={inDesk ? 'work-surface' : undefined}>
+                    {inDesk &&
+                        user?.role === 'owner' &&
+                        shop.setup_pending &&
+                        component !== 'ShopSettings' && (
+                            <div className="wrap setup-note">
+                                <Link href="/admin/settings">
+                                    Your storefront is private. Continue business setup →
+                                </Link>
+                            </div>
+                        )}
+                    {inDesk && Object.keys(errors).length > 0 && (
+                        <div className="wrap desk-errors" role="alert">
+                            {[...new Set(Object.values(errors))].map((e, i) => (
+                                <p key={i}>{e}</p>
+                            ))}
+                        </div>
+                    )}
+                    {children}
+                </main>
+            </div>
             <CartDrawer />
 
-            <footer className="site-footer" data-surface="ink">
+            <footer className={home ? 'site-footer wrap' : 'site-footer'}>
                 <div className="wrap footer-grid">
-                    <div>
-                        <Logo />
-                    </div>
-                    <nav aria-label="Browse">
-                        {categories}
-                        <Link href="/about">About</Link>
-                        <Link href="/contact">Contact</Link>
-                        <Link href="/policies">Shop policies</Link>
-                    </nav>
-                    <nav aria-label="Account">
-                        {accountLinks}
-                        {!user && (
-                            <Link className="small" href="/staff/login">
-                                Staff sign-in
-                            </Link>
-                        )}
-                    </nav>
                     <div className="footer-meta">
-                        <span className="row">
-                            <MapPin size={17} />
-                            {shop.addresses || copy.locationBahirDar}
-                        </span>
-                        <p>{shop.hours || copy.footerHours}</p>
+                        <Logo />
+                        {shop.footer && <p>{shop.footer}</p>}
+                        {shop.addresses && (
+                            <span className="row">
+                                <MapPin size={17} />
+                                {shop.addresses}
+                            </span>
+                        )}
+                        {shop.hours && <p>{shop.hours}</p>}
                         {shop.contacts && <p>{shop.contacts}</p>}
                         {shop.socials?.map((link) => (
                             <a key={link} href={link} target="_blank" rel="noreferrer">
@@ -243,6 +344,26 @@ function LayoutInner({ children }: { children: ReactNode }) {
                             </a>
                         ))}
                     </div>
+                    <nav aria-label="Browse">
+                        <h2>Shop</h2>
+                        {categories}
+                    </nav>
+                    <nav aria-label="Information" className="footer-info">
+                        <h2>Services</h2>
+                        {services}
+                        <Link href="/about">About</Link>
+                        <Link href="/contact">Contact</Link>
+                        <Link href="/policies">Shop policies</Link>
+                    </nav>
+                    <nav aria-label="Account">
+                        <h2>Account</h2>
+                        {accountLinks}
+                        {!user && (
+                            <Link className="small" href="/staff/login">
+                                Staff sign-in
+                            </Link>
+                        )}
+                    </nav>
                 </div>
             </footer>
         </>
@@ -250,8 +371,9 @@ function LayoutInner({ children }: { children: ReactNode }) {
 }
 
 export default function Layout({ children }: { children: ReactNode }) {
+    const { auth } = usePage<Shared>().props
     return (
-        <CartDrawerProvider>
+        <CartDrawerProvider key={auth.user?.id ?? 'guest'}>
             <LayoutInner>{children}</LayoutInner>
         </CartDrawerProvider>
     )

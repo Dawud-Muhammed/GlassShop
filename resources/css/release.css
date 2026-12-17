@@ -1,0 +1,119 @@
+.setup-note {
+  padding-block: 16px;
+  color: var(--cobalt-dark);
+  font-weight: 750;
+  text-decoration: underline;
+}
+.bag-thumb {
+  background: var(--glass);
+  padding: 4px;
+}
+.bag-desc select,
+.bag-branch {
+  max-width: 100%;
+  border: 1px solid var(--ink-20);
+  border-radius: var(--radius-sm);
+  background: white;
+  min-height: 42px;
+  padding: 6px;
+  width: 100%;
+  font-size: 0.9rem;
+}
+.bag-desc,
+.bag-title-link,
+.side-menu a,
+.site-footer a,
+.logo span,
+.panel,
+.desk fieldset,
+.drawer,
+.product-panel,
+.stack,
+.desk label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.product-page .save-frame {
+  width: 44px;
+}
+.product-page .card-guide {
+  font-size: 16px;
+  gap: 10px;
+}
+.product-page .line {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.product-page .product-panel {
+  min-width: 0;
+}
+.product-page .product-stage .catalog-photo {
+  object-fit: contain;
+}
+.measure-list {
+  color: var(--ink);
+}
+dialog[open] {
+  overscroll-behavior: contain;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+@media (max-width: 440px) {
+  .nav-actions {
+    flex-shrink: 0;
+  }
+  .nav-actions .luma-icon-btn {
+    width: 38px;
+  }
+  .desk .grid-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .desk .btn {
+    white-space: normal;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+  }
+}
+.product-page.mobile-preview {
+  max-width: 390px;
+  margin: auto;
+  padding-inline: 16px;
+}
+.mobile-preview :is(.product-layout, .product-guides) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.mobile-preview .product-media {
+  position: static;
+}
+.mobile-preview .product-stage {
+  height: 270px;
+}
+.visit-error {
+  position: fixed;
+  inset: 1rem 1rem auto;
+  z-index: 1000;
+  margin: auto;
+  max-width: 620px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  background: var(--ink);
+  color: white;
+  border-radius: var(--radius-md);
+  padding: 1rem;
+  box-shadow: var(--shadow-card);
+}
+.visit-error button {
+  font-weight: 750;
+  min-height: 40px;
+}

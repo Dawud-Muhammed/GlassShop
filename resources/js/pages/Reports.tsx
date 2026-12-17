@@ -1,60 +1,61 @@
-import { Link, router } from '@inertiajs/react'
+import { Link } from '@inertiajs/react'
+import { useState } from 'react'
+import { FormFeedback } from '../components/ui/FormFeedback'
+import { useFilter } from '../components/ui/useFilter'
 import { Download } from 'lucide-react'
 import { ShopHead } from '../components/ShopHead'
 import { Pager, type Page } from '../components/DeskNav'
-import { money } from '../types'
+import { money, stamp } from '../types'
 
+type Row = Record<string, number | string | null>
 type Report = {
     types: Record<string, string>
     type: string
     filters: Record<string, string>
     amounts: string[]
     totals: Record<string, number>
+    summaries: Row[]
     canExport: boolean
     dated: boolean
     branches: { id: number; name: string }[]
     records: Page<Record<string, number | string | null>>
 }
-const label = (key: string) => key.replaceAll('_', ' ').replace(/^./, (s) => s.toUpperCase())
-export default function Reports({
-    types,
-    type,
-    filters,
-    amounts,
-    totals,
-    canExport,
-    dated,
-    branches,
-    records,
-}: Report) {
-    const columns = Object.keys(records.data[0] || {})
-    const format = (key: string, value: number | string | null) =>
-        value === null ? '—' : amounts.includes(key) ? money(Number(value)) : String(value)
+const labels: Record<string, string> = { variant_id: 'Variant ID', current_sku: 'Current SKU', sku: 'SKU' }
+const label = (key: string) => labels[key] ?? key.replaceAll('_', ' ').replace(/^./, (s) => s.toUpperCase())
+function ReportFilters({ types, type, filters, amounts, canExport, dated, branches, records }: Report) {
+    const [requested, setRequested] = useState(false)
+    const filter = useFilter('/admin/reports')
     const params = new URLSearchParams({ type })
     Object.entries(filters).forEach(([key, value]) => {
         if (value) params.set(key, value)
     })
+    const weekParams = new URLSearchParams(params)
+    for (const field of ['from', 'to', 'today']) weekParams.delete(field)
+    weekParams.set('week', '1')
     return (
-        <div className="desk stack">
-            <ShopHead title={types[type]} />
+        <>
             <div className="line">
                 <h1>Reports</h1>
-                {canExport && records.total > 0 && (
-                    <a href={'/admin/reports/export?' + params} className="btn">
+                {canExport && records.total > 0 && !filter.pending && (
+                    <a
+                        href={'/admin/reports/export?' + params}
+                        className="btn"
+                        onClick={() => setRequested(true)}
+                    >
                         <Download size={16} />
                         Export CSV
                     </a>
                 )}
             </div>
+            {requested && (
+                <p role="status">CSV requested for the displayed results. Check your browser’s downloads.</p>
+            )}
             <form
                 key={params.toString()}
                 className="panel stack"
                 onSubmit={(e) => {
                     e.preventDefault()
-                    router.get(
-                        '/admin/reports',
-                        Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>,
-                    )
+                    filter.apply(Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>)
                 }}
             >
                 <div className="grid-fields">
@@ -62,8 +63,8 @@ export default function Reports({
                         Report
                         <select
                             name="type"
-                            value={type}
-                            onChange={(e) => router.get('/admin/reports', { type: e.target.value })}
+                            value={filter.pending?.type ?? type}
+                            onChange={(e) => filter.apply({ type: e.target.value })}
                         >
                             {Object.entries(types).map(([key, name]) => (
                                 <option value={key} key={key}>
@@ -88,14 +89,26 @@ export default function Reports({
                     {dated && (
                         <>
                             <label>
-                                From (EAT)
+                                From (branch date)
                                 <input type="date" name="from" defaultValue={filters.from} />
                             </label>
                             <label>
-                                Through (EAT)
+                                Through (branch date)
                                 <input type="date" name="to" defaultValue={filters.to} />
                             </label>
                         </>
+                    )}
+                    {amounts.length > 0 && type !== 'valuation' && (
+                        <label>
+                            Currency
+                            <input
+                                name="currency"
+                                pattern="[A-Z]{3}"
+                                maxLength={3}
+                                placeholder="All currencies"
+                                defaultValue={filters.currency}
+                            />
+                        </label>
                     )}
                     {type === 'orders' && (
                         <label>
@@ -126,16 +139,57 @@ export default function Reports({
                     </label>
                 </div>
                 <div className="actions">
-                    <button className="btn">Apply filters</button>
+                    <button className="btn" disabled={!!filter.pending}>
+                        Apply filters
+                    </button>
+                    {dated && (
+                        <Link href={'/admin/reports?' + weekParams} className="btn secondary">
+                            This week
+                        </Link>
+                    )}
                     <Link className="btn secondary" href={'/admin/reports?type=' + type}>
                         Clear
                     </Link>
                 </div>
+                <FormFeedback busy={!!filter.pending} pending="Updating report…" errors={filter.errors} />
             </form>
+        </>
+    )
+}
+
+export default function Reports(props: Report) {
+    const { types, type, filters, amounts, totals, summaries, dated, records } = props
+    const columns = Object.keys(records.data[0] || {}).filter((k) => !['currency', 'precision'].includes(k))
+    const format = (key: string, value: number | string | null, row: Row) => {
+        if (value === null) return '—'
+        if (amounts.includes(key))
+            return money(value, { currency: String(row.currency), precision: Number(row.precision) })
+        if (['time', 'verified_at'].includes(key))
+            return stamp(String(value), { time_zone: String(row.time_zone) })
+        return String(value)
+    }
+    const metrics: Row[] = summaries.length ? summaries : [totals]
+    return (
+        <div className="desk stack">
+            <ShopHead title={types[type]} />
+            <ReportFilters {...props} />
             <div className="line">
                 <h2>{types[type]}</h2>
-                <strong>{records.total} records</strong>
+                <strong>
+                    {records.total} {records.total === 1 ? 'record' : 'records'}
+                </strong>
             </div>
+            {Number(filters.week) === 1 && (
+                <p className="muted">
+                    This business week at each branch, using the configured start of the week.
+                </p>
+            )}
+            {Number(filters.today) === 1 && (
+                <p className="order-note">
+                    Today's activity at each branch, using its local time. Apply a date range to change this
+                    view.
+                </p>
+            )}
             {!dated && (
                 <p className="muted">
                     Current stock snapshot. Use Stock movements for a date range.{' '}
@@ -147,12 +201,19 @@ export default function Reports({
                 <p className="muted">Product revenue at handover, excluding extra charges and refunds.</p>
             )}
             <div className="metric-grid">
-                {Object.entries(totals).map(([key, value]) => (
-                    <div key={key} className="panel">
-                        <span className="muted">{label(key)}</span>
-                        <h3>{format(key, value)}</h3>
-                    </div>
-                ))}
+                {metrics.flatMap((row) =>
+                    Object.entries(row)
+                        .filter(([key]) => !['currency', 'precision'].includes(key))
+                        .map(([key, value]) => (
+                            <div key={String(row.currency) + row.precision + key} className="panel">
+                                <span className="muted">
+                                    {label(key)}{' '}
+                                    {summaries.length > 1 && !amounts.includes(key) && row.currency}
+                                </span>
+                                <h3>{format(key, value, row)}</h3>
+                            </div>
+                        )),
+                )}
             </div>
             {records.data.length === 0 ? (
                 <p className="panel">No matching records.</p>
@@ -162,7 +223,9 @@ export default function Reports({
                         <thead>
                             <tr>
                                 {columns.map((k) => (
-                                    <th key={k}>{label(k)}</th>
+                                    <th scope="col" key={k}>
+                                        {label(k)}
+                                    </th>
                                 ))}
                             </tr>
                         </thead>
@@ -185,7 +248,7 @@ export default function Reports({
                                                     </code>
                                                 </details>
                                             ) : (
-                                                format(k, r[k])
+                                                format(k, r[k], r)
                                             )}
                                         </td>
                                     ))}

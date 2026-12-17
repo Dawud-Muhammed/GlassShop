@@ -1,3 +1,4 @@
+import { stamp } from '../types'
 import { Link, router, usePage } from '@inertiajs/react'
 import { Bell } from 'lucide-react'
 import { Pager, type Page } from '../components/DeskNav'
@@ -16,7 +17,12 @@ export default function Notifications({ records }: { records: Page<Notice> }) {
             <div className="line">
                 <h1>Notifications</h1>
                 {unread > 0 && (
-                    <button className="btn secondary" onClick={() => router.post('/notifications/read')}>
+                    <button
+                        className="btn secondary"
+                        onClick={() =>
+                            router.post('/notifications/read', { branch_id: workspace?.branch_id })
+                        }
+                    >
                         Mark all as read ({unread})
                     </button>
                 )}
@@ -29,14 +35,18 @@ export default function Notifications({ records }: { records: Page<Notice> }) {
                             {!n.read_at && <Bell size={16} aria-label="Unread" />}
                             {n.message}
                         </p>
-                        <p className="small muted">{n.created_at} EAT</p>
+                        <p className="small muted">{stamp(n.created_at)}</p>
                     </div>
                     <div className="actions">
                         {!n.read_at && (
                             <button
                                 className="btn secondary"
                                 onClick={() =>
-                                    router.post('/notifications/read', { id: n.id }, { preserveScroll: true })
+                                    router.post(
+                                        '/notifications/read',
+                                        { id: n.id, branch_id: workspace?.branch_id },
+                                        { preserveScroll: true },
+                                    )
                                 }
                             >
                                 Mark read

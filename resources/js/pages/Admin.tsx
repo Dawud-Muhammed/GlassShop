@@ -3,14 +3,21 @@ import { ArrowUpRight, Store, ArrowRight, Boxes, ChartNoAxesCombined, Inbox } fr
 import { ShopHead } from '../components/ShopHead'
 import { money, type Shared } from '../types'
 
-type Card = { label: string; value: number; url: string; money: boolean }
+type Denomination = { currency: string; precision: number }
+type Card = Denomination & { label: string; value: number; url: string; money: boolean }
 type Column = {
     status: string
     label: string
     count: number
-    orders: { number: string; total: number; fulfillment: string }[]
+    orders: (Denomination & { number: string; total: number; fulfillment: string })[]
 }
-type Branch = { branch: string; handovers: number; gross: number; refunded: number; net: number }
+type Branch = Denomination & {
+    branch: string
+    handovers: number
+    gross: number
+    refunded: number
+    net: number
+}
 
 export default function Admin({
     cards,
@@ -40,7 +47,7 @@ export default function Admin({
             <div className="line">
                 <div>
                     <span className="eyebrow">
-                        <Store size={16} /> {auth.user?.role === 'owner' ? 'Owner' : 'Staff'} · {today} EAT
+                        <Store size={16} /> {auth.user?.role === 'owner' ? 'Owner' : 'Staff'} · {today}
                     </span>
                     <h1>{branch || 'Combined reports'}</h1>
                 </div>
@@ -70,7 +77,7 @@ export default function Admin({
                                         href={'/admin/orders?q=' + encodeURIComponent(o.number)}
                                     >
                                         <strong>{o.number}</strong>
-                                        <span>{money(o.total)}</span>
+                                        <span>{money(o.total, o)}</span>
                                         <small>
                                             {o.fulfillment === 'pickup' ? 'Pickup' : 'Delivery handover'}
                                         </small>
@@ -95,7 +102,7 @@ export default function Admin({
                     <div className="metric-grid">
                         {items.map((card, i) => (
                             <Link
-                                key={card.label}
+                                key={card.url}
                                 className={'panel metric' + (i === 0 && index === 0 ? ' primary' : '')}
                                 href={card.url}
                             >
@@ -103,7 +110,7 @@ export default function Admin({
                                     {card.label}
                                     <ArrowUpRight size={18} />
                                 </span>
-                                <strong>{card.money ? money(card.value) : card.value}</strong>
+                                <strong>{card.money ? money(card.value, card) : card.value}</strong>
                             </Link>
                         ))}
                     </div>
@@ -136,9 +143,9 @@ export default function Admin({
                                     <tr key={i}>
                                         <td>{b.branch}</td>
                                         <td>{b.handovers}</td>
-                                        <td>{money(b.gross)}</td>
-                                        <td>{money(b.refunded)}</td>
-                                        <td>{money(b.net)}</td>
+                                        <td>{money(b.gross, b)}</td>
+                                        <td>{money(b.refunded, b)}</td>
+                                        <td>{money(b.net, b)}</td>
                                     </tr>
                                 ))}
                             </tbody>

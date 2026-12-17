@@ -4,9 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Notifications\AccountLink;
+use App\Notifications\VerifyAddress;
 use App\Shop\Access;
 use App\Shop\Activity;
+use App\Shop\Favorites;
 use App\Shop\Grants;
+use App\Shop\Region;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -47,6 +50,8 @@ class AuthController extends Controller
             $request->merge(['email' => mb_strtolower($request->input('email'))]);
         }
         $data = $request->validate([
+            'role' => 'missing', 'roles' => 'missing', 'role_id' => 'missing', 'owner' => 'missing', 'is_owner' => 'missing', 'is_admin' => 'missing',
+            'branch' => 'missing', 'branch_id' => 'missing', 'branches' => 'missing', 'permissions' => 'missing', 'permission' => 'missing', 'grants' => 'missing',
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'string', 'email', 'max:254', 'unique:users,email'],
             'password' => ['required', 'string', 'min:10', 'max:72', 'confirmed'],
@@ -67,6 +72,7 @@ class AuthController extends Controller
 
     private function shopperDestination(Request $request): RedirectResponse
     {
+        app(Favorites::class)->merge();
         $path = parse_url((string) $request->session()->get('url.intended'), PHP_URL_PATH);
         if (str_starts_with((string) $path, '/admin')) {
             $request->session()->forget('url.intended');
@@ -109,7 +115,29 @@ class AuthController extends Controller
 
     public function profile(Request $request)
     {
-        return Inertia::render('Profile', ['phone' => $request->user()->phone]);
+        return Inertia::render('Profile', ['verified' => $request->user()->hasVerifiedEmail(), 'phone' => $request->user()->phone]);
+    }
+
+    public function sendCode(Request $request): RedirectResponse
+    {
+        VerifyAddress::issue($request->user());
+
+        return back()->with('success', 'Check your email for a verification code.');
+    }
+
+    public function verify(Request $request): RedirectResponse
+    {
+        $code = $request->validate(['code' => 'required|string|digits:8'])['code'];
+        DB::transaction(function () use ($request, $code) {
+            $user = User::lockForUpdate()->findOrFail($request->user()->id);
+            if (! VerifyAddress::valid($user, $code)) {
+                throw ValidationException::withMessages(['code' => 'The code is invalid or expired. Request a new code.']);
+            }
+            $user->markEmailAsVerified();
+            Activity::notify($user->id, 'Your email has been verified.', '/account');
+        });
+
+        return back()->with('success', 'Email verified.');
     }
 
     public function update(Request $request, string $action): RedirectResponse
@@ -124,7 +152,7 @@ class AuthController extends Controller
             abort_if($user->suspended_at || $user->session_version !== $request->user()->session_version, 403);
             if ($action === 'profile') {
                 $user->name = $data['name'];
-                $user->phone = $data['phone'] ?? null;
+                $user->phone = isset($data['phone']) ? Region::phone($data['phone']) : null;
                 $user->save();
             } else {
                 if ($action === 'password') {

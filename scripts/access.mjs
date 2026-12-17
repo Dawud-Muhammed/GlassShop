@@ -93,6 +93,8 @@ try {
     await staff.waitForURL('**/admin')
     console.log('Account activated from Mailpit')
 
+    const menu = btn(staff, 'Open shop desk navigation')
+    await menu.click()
     await staff.getByRole('link', { name: 'Team & branches' }).click()
     await staff.waitForURL('**/admin/access')
     await staff.getByText(staffName + ' · Branch Manager').click()
@@ -114,10 +116,13 @@ try {
     await selector.selectOption({ label: location })
     await staff.waitForURL('**/admin')
     await staff.getByRole('heading').first().waitFor()
+    await menu.click()
     for (const label of ['Team & branches', 'Payment methods', 'Catalogue', 'Reports', 'Settings', 'Stock'])
         assert.equal(await staff.getByRole('link', { name: label, exact: true }).count(), 0)
     assert.equal(await staff.getByRole('link', { name: 'Orders', exact: true }).count(), 1)
     assert(await staff.evaluate(() => document.body.scrollWidth <= window.innerWidth))
+    await staff.keyboard.press('Escape')
+    assert(await menu.evaluate((el) => el === document.activeElement))
     console.log('Manager self-edit blocked, branch switching, cashier visibility and mobile width passed')
 
     const reset = await client(390, 844)

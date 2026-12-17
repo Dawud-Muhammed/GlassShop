@@ -85,7 +85,11 @@ export interface ManualRxValues {
  * Renders a crisp high-contrast PNG summary card of manual prescription entries
  * so it can be encrypted and persisted via the standard prescription upload endpoint.
  */
-export async function renderManualRxPng(rx: ManualRxValues, customerName: string, shopName: string): Promise<File | null> {
+export async function renderManualRxPng(
+    rx: ManualRxValues,
+    wearerName: string,
+    shopName: string,
+): Promise<File | null> {
     const canvas = document.createElement('canvas')
     canvas.width = 960
     canvas.height = 540
@@ -107,10 +111,10 @@ export async function renderManualRxPng(rx: ManualRxValues, customerName: string
 
     ctx.fillStyle = '#06195A'
     ctx.font = '500 22px "DM Sans Variable", sans-serif'
-    ctx.fillText(`Customer: ${customerName || 'Walk-in / Pickup'}`, 44, 166, 480)
+    ctx.fillText(`Wearer ${wearerName}`, 44, 166, 480)
     ctx.fillText(`Pupillary Distance (PD): ${rx.pd || 'Not specified'} mm`, 560, 166, 355)
 
-    const headers = ['EYE', 'SPH', 'CYL', 'AXIS', 'ADD']
+    const headers = ['EYE', 'SPH (D)', 'CYL (D)', 'AXIS (°)', 'ADD (D)']
     const colX = [44, 190, 350, 510, 670]
     ctx.font = '700 18px "DM Sans Variable", sans-serif'
     headers.forEach((h, idx) => ctx.fillText(h, colX[idx], 235))
@@ -123,11 +127,11 @@ export async function renderManualRxPng(rx: ManualRxValues, customerName: string
     ctx.stroke()
 
     ctx.font = '500 22px "DM Sans Variable", sans-serif'
-    const od = ['OD (Right)', rx.odSph || '0.00', rx.odCyl || '0.00', rx.odAxis || '—', rx.odAdd || '—']
-    const os = ['OS (Left)', rx.osSph || '0.00', rx.osCyl || '0.00', rx.osAxis || '—', rx.osAdd || '—']
+    const od = ['OD (Right)', rx.odSph || '—', rx.odCyl || '—', rx.odAxis || '—', rx.odAdd || '—']
+    const os = ['OS (Left)', rx.osSph || '—', rx.osCyl || '—', rx.osAxis || '—', rx.osAdd || '—']
 
-    od.forEach((val, idx) => ctx.fillText(val, colX[idx], 300))
-    os.forEach((val, idx) => ctx.fillText(val, colX[idx], 360))
+    od.forEach((val, idx) => ctx.fillText(val, colX[idx], 300, 136))
+    os.forEach((val, idx) => ctx.fillText(val, colX[idx], 360, 136))
 
     if (rx.notes.trim()) {
         ctx.font = '400 18px "DM Sans Variable", sans-serif'
@@ -136,7 +140,7 @@ export async function renderManualRxPng(rx: ManualRxValues, customerName: string
 
     ctx.font = '400 15px "DM Sans Variable", sans-serif'
     ctx.fillStyle = '#38508A'
-    ctx.fillText(`Submitted via ${shopName} encrypted checkout (Bahir Dar).`, 44, 498, 872)
+    ctx.fillText(`Submitted via ${shopName} checkout. A dash means this value was left blank.`, 44, 498, 872)
 
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
     if (!blob) return null

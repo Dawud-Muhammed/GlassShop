@@ -6,6 +6,8 @@ use App\Models\Frame;
 use App\Models\Product;
 use App\Shop\Access;
 use App\Shop\Activity;
+use App\Shop\Branding;
+use App\Shop\Discovery;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,7 +39,7 @@ class CatalogController extends Controller
         $query = Product::withCount('variants')->latest('id');
         if ($q = $r->input('q')) {
             $term = '%'.addcslashes($q, '%_\\').'%';
-            $query->where(fn ($b) => $b->whereAny(['name', 'brand', 'slug', 'category'], 'ilike', $term)
+            $query->where(fn ($b) => $b->whereAny(['name', 'brand', 'manufacturer', 'slug', 'category'], 'ilike', $term)
                 ->orWhereHas('variants', fn ($v) => $v->whereAny(['sku', 'barcode'], 'ilike', $term)));
         }
         if ($r->filled('status')) {
@@ -100,10 +102,13 @@ class CatalogController extends Controller
         $fields = $this->fields()->keyBy('key');
         $choice = fn (string $key, bool $required = false) => [$required ? 'required' : 'nullable', 'string', Rule::in($fields[$key]->choices)];
         $custom = $fields->filter(fn ($f) => str_starts_with($f->key, 'custom_'));
+        $accessory = in_array(strtolower((string) $r->string('category')), ['accessory', 'accessories'], true);
+        $dimension = $accessory ? 'nullable' : 'required';
         $rules = [
+            'currency' => 'sometimes|required|string|size:3', 'precision' => 'sometimes|required|integer|between:0,3',
             'name' => 'required|string|max:80', 'slug' => ['required', 'string', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/', 'max:180', Rule::unique('products')->ignore($product?->id)],
             'description' => 'required|string|max:1800', 'brand' => $choice('brand'), 'manufacturer' => 'nullable|string|max:100',
-            'category' => $choice('category', true), 'collection' => $choice('collection'), 'silhouette' => $choice('silhouette', true), 'material' => $choice('material', true),
+            'category' => $choice('category', true), 'collection' => $choice('collection'), 'silhouette' => $choice('silhouette', ! $accessory), 'material' => $choice('material', true),
             'warranty' => 'nullable|string|max:180', 'uv' => 'nullable|string|max:120', 'prescription' => 'nullable|boolean',
             'specifications' => ['nullable', 'array'],
             'variants' => 'required|array|list|min:1|max:60',
@@ -115,8 +120,8 @@ class CatalogController extends Controller
             'variants.*.finish' => 'required|string|max:80', 'variants.*.size' => $choice('size'), 'variants.*.color_name' => $choice('color_name'),
             'variants.*.lens_type' => 'nullable|string|max:80', 'variants.*.lens_color' => 'nullable|string|max:80', 'variants.*.fit_note' => 'nullable|string|max:100',
             'variants.*.frame_width' => 'nullable|integer|between:60,220', 'variants.*.lens_height' => 'nullable|integer|between:10,100',
-            'variants.*.lens_width' => 'required|integer|between:20,100', 'variants.*.bridge_width' => 'required|integer|between:1,50',
-            'variants.*.temple_length' => 'required|integer|between:100,220',
+            'variants.*.lens_width' => $dimension.'|integer|between:20,100', 'variants.*.bridge_width' => $dimension.'|integer|between:1,50',
+            'variants.*.temple_length' => $dimension.'|integer|between:100,220',
             'variants.*.selling_price' => 'required|integer|between:1,999999999',
             'variants.*.discount_price' => 'nullable|integer|min:1|lt:variants.*.selling_price',
             'variants.*.cost' => in_array('products.view_cost', $can, true) ? 'nullable|integer|between:0,999999999' : 'prohibited',
@@ -126,9 +131,27 @@ class CatalogController extends Controller
             $rules['specifications.'.$key] = $choice($key);
         }
         $data = $r->validate($rules, ['variants.*.discount_price.lt' => 'The discount price must be below the selling price.']);
+        if ($accessory) {
+            $data['silhouette'] = 'Accessory';
+            $data['prescription'] = false;
+            $data['uv'] = null;
+            foreach ($data['variants'] as $i => $variant) {
+                foreach (['lens_width', 'bridge_width', 'temple_length', 'frame_width', 'lens_height', 'lens_type', 'lens_color', 'fit_note', 'size'] as $key) {
+                    $data['variants'][$i][$key] = null;
+                }
+                $data['variants'][$i]['sun'] = false;
+            }
+        }
         $data['specifications'] = array_filter(Arr::only($data['specifications'] ?? [], $custom->keys()->all()), fn ($v) => $v !== null);
         try {
             $saved = DB::transaction(function () use ($data, $branch, $product, $can) {
+                // Serialize with repricing and alias changes before locking products and SKUs.
+                Branding::settings()->lockForUpdate()->firstOrFail(['id']);
+                $shop = Branding::details();
+                if ((isset($data['currency']) && $data['currency'] !== $shop['currency']) ||
+                    (isset($data['precision']) && (int) $data['precision'] !== $shop['precision'])) {
+                    throw ValidationException::withMessages(['currency' => 'The selling currency changed. Reload the product and review the new prices.']);
+                }
                 $record = $product ? Product::lockForUpdate()->findOrFail($product->id) : new Product;
                 if ($record->status === 'published') {
                     abort_unless(in_array('products.publish', $can, true), 403);
@@ -139,7 +162,10 @@ class CatalogController extends Controller
                     throw ValidationException::withMessages(['variants' => 'Reload this product and keep all existing variants. Disable retired SKUs.']);
                 }
                 $before = $record->toArray();
-                $record->fill(Arr::except($data, ['variants']))->save();
+                $record->fill(Arr::except($data, ['variants', 'currency', 'precision']))->save();
+                if (isset($before['slug']) && $before['slug'] !== $record->slug) {
+                    Discovery::renamed($record->id, $before['slug']);
+                }
                 Activity::record($product ? 'products.update' : 'products.create', $branch, 'product:'.$record->id, $before, $record->toArray());
                 foreach ($data['variants'] as $details) {
                     $variant = isset($details['id']) ? $variants->get($details['id']) : new Frame;
@@ -154,7 +180,7 @@ class CatalogController extends Controller
                     $variant->material = $record->material;
                     $variant->description = $record->description;
                     $variant->shape = in_array($record->silhouette, ['round', 'square', 'aviator', 'cat-eye'], true) ? $record->silhouette : 'square';
-                    $variant->fit = implode('–', [$details['lens_width'], $details['bridge_width'], $details['temple_length']]);
+                    $variant->fit = $record->silhouette === 'Accessory' ? '' : implode('–', [$details['lens_width'], $details['bridge_width'], $details['temple_length']]);
                     $variant->active = $record->status === 'published' && $details['available'];
                     $variant->discount_price = $details['discount_price'] ?? null;
                     $variant->price = $variant->discount_price ?? $details['selling_price'];
@@ -189,9 +215,9 @@ class CatalogController extends Controller
             $record->status = $status;
             $record->save();
             $record->variants()->update(['active' => $status === 'published' ? DB::raw('available') : false]);
-            Activity::record('products.'.$status,$branch,'product:'.$record->id,['status' => $before],['status' => $status]);
+            Activity::record('products.'.$status, $branch, 'product:'.$record->id, ['status' => $before], ['status' => $status]);
         });
 
-        return back()->with('success','Product status updated.');
+        return back()->with('success', 'Product status updated.');
     }
 }

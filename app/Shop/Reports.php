@@ -5,17 +5,19 @@ namespace App\Shop;
 use App\Models\User;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class Reports
 {
+    // Imported and pre-regional orders were all issued in ETB with two minor digits.
+    public const CURRENCY = "coalesce(terms->>'currency', 'ETB') as currency, coalesce((terms->>'precision')::int, 2) as precision";
+
     private const TYPES = [
         'sales' => ['Sales', 'reports.view', 'orders.view'],
         'orders' => ['Orders', 'reports.view', 'orders.view'],
         'products' => ['Product performance', 'reports.view', 'orders.view'],
-        'branches' => ['Branch performance', 'reports.view', 'orders.view'],
+        'branches' => ['Branch performance', 'reports.view', 'orders.view', 'refunds.view'],
         'payments' => ['Verified payments', 'reports.view', 'payments.view'],
         'outstanding' => ['Outstanding balances', 'reports.view', 'payments.view'],
         'refunds' => ['Verified refunds', 'reports.view', 'refunds.view'],
@@ -25,6 +27,8 @@ final class Reports
         'movements' => ['Stock movements', 'reports.view', 'inventory.view'],
         'activity' => ['Staff activity', 'audit.view'],
     ];
+
+    private array $zones = [];
 
     public array $types = [];
 
@@ -51,6 +55,7 @@ final class Reports
     {
         $filters = $request->validate([
             'type' => 'nullable|string', 'from' => 'nullable|date_format:Y-m-d', 'to' => 'nullable|date_format:Y-m-d',
+            'currency' => 'nullable|string|regex:/^[A-Z]{3}$/', 'today' => 'nullable|boolean', 'week' => 'nullable|boolean',
             'q' => 'nullable|string|max:100', 'branch' => 'nullable|integer', 'status' => 'nullable|string|max:40',
         ]);
         $type = $filters['type'] ?? array_key_first($this->types);
@@ -74,14 +79,20 @@ final class Reports
         switch ($type) {
             case 'activity':
                 $query->join('audits as a', 'a.branch_id', 'b.id')->leftJoin('users as u', 'a.actor_id', 'u.id')
-                    ->addSelect('a.created_at as time', DB::raw("CASE WHEN u.role='customer' THEN 'Customer' ELSE u.name END AS actor"), 'a.action', 'a.subject', 'a.prior', 'a.changes')->orderByDesc('a.id');
+                    ->addSelect('a.created_at as time', DB::raw("CASE WHEN u.role='customer' THEN 'Customer' ELSE u.name END AS actor"), 'a.action', 'a.subject')->orderByDesc('a.id');
+                // Export only operational changes, even when older audit records contain private free text.
+                foreach (['prior', 'changes'] as $key) {
+                    $query->selectRaw("(select coalesce(jsonb_object_agg(k, v), '{}'::jsonb) from jsonb_each(case when jsonb_typeof(a.$key) = 'object' then a.$key else '{}'::jsonb end) as fields(k, v)
+                        where k in ('status','active','version','step','archived','cancel_pending','physical','reserved','unavailable','quantity','hours')
+                        and jsonb_typeof(v) in ('string','boolean','number')) as $key");
+                }
                 $search = ['a.action', 'a.subject'];
                 $date = 'a.created_at';
                 break;
             case 'movements':
                 $query->join('stock_movements as m', 'm.branch_id', 'b.id')->join('frames as f', 'f.id', 'm.frame_id')
                     ->leftJoin('users as u', 'u.id', 'm.actor_id')
-                    ->addSelect('m.created_at as time', 'f.sku', 'm.type', 'm.physical', 'm.reserved', 'm.unavailable', 'm.reason', 'm.reference', DB::raw("CASE WHEN u.role='customer' THEN 'Customer' ELSE u.name END AS actor"))
+                    ->addSelect('m.created_at as time', 'm.frame_id as variant_id', 'f.sku as current_sku', 'm.type', 'm.quantity', 'm.physical', 'm.reserved', 'm.unavailable', 'm.reason', 'm.reference', DB::raw("CASE WHEN u.role='customer' THEN 'Customer' ELSE u.name END AS actor"))
                     ->orderByDesc('m.id');
                 $totals = ['physical', 'reserved', 'unavailable'];
                 $date = 'm.created_at';
@@ -107,6 +118,12 @@ final class Reports
                 break;
             default:
                 $query->join('orders as o', 'o.branch_id', 'b.id');
+                if (! in_array($type, ['branches', 'products'])) {
+                    $query->select(DB::raw('coalesce(o.branch_name,b.name) as branch'));
+                }
+                if ($request->filled('currency')) {
+                    $query->whereRaw("coalesce(o.terms->>'currency','ETB') = ?", [$filters['currency']]);
+                }
                 $date = 'o.completed_at';
                 $search = ['o.number', 'o.branch_name'];
                 if (in_array($type, ['sales', 'branches', 'products'])) {
@@ -149,11 +166,51 @@ final class Reports
                     }
                 }
         }
-        if ($date && $from) {
-            $query->where($date, '>=', $from);
+        $shop = Branding::details();
+        if ($amounts && $type !== 'valuation') {
+            $query->selectRaw(self::CURRENCY);
+            if (in_array($type, ['branches', 'products'])) {
+                $query->groupBy('currency', 'precision')->orderBy('currency')->orderBy('precision');
+            }
+        } elseif ($type === 'valuation') {
+            $query->selectRaw('?::text as currency, ?::int as precision', [$shop['currency'], $shop['precision']]);
         }
-        if ($date && $to) {
-            $query->where($date, '<', Carbon::parse($to)->addDay()->toDateString());
+        if ($date) {
+            // Filter each branch at its local midnight while retaining indexed comparisons in storage time.
+            $zones = [];
+            foreach ($ids as $id) {
+                $zone = $this->zones[$id] ??= Branding::details($id)['time_zone'];
+                $zones[$zone][] = $id;
+            }
+            if ($from || $to || $request->boolean('today') || $request->boolean('week')) {
+                $query->where(function ($any) use ($zones, $date, $from, $to, $request, $shop) {
+                    foreach ($zones as $zone => $branches) {
+                        $any->orWhere(function ($q) use ($date, $branches, $zone, $from, $to, $request, $shop) {
+                            $q->whereIn('b.id', $branches);
+                            if ($request->boolean('today')) {
+                                $from = $to = now($zone)->toDateString();
+                            } elseif ($request->boolean('week')) {
+                                $start = now($zone)->startOfWeek((int) $shop['week_start']);
+                                $from = $start->toDateString();
+                                $to = $start->addDays(6)->toDateString();
+                            }
+                            if ($from) {
+                                $q->where($date, '>=', Region::boundary($from, $zone));
+                            }
+                            if ($to) {
+                                $q->where($date, '<', Region::boundary($to, $zone, true));
+                            }
+                        });
+                    }
+                });
+            }
+            if (! in_array($type, ['products', 'branches'])) {
+                $cases = [];
+                foreach ($zones as $branches) {
+                    $cases[] = 'when b.id in ('.implode(',', array_map('intval', $branches)).') then ?';
+                }
+                $query->selectRaw('case '.implode(' ', $cases).' end as time_zone', array_keys($zones));
+            }
         }
         if ($request->filled('q')) {
             $query->whereAny($search, 'ilike', '%'.addcslashes($filters['q'], '%_\\').'%');
@@ -162,12 +219,27 @@ final class Reports
         return compact('type', 'query', 'date', 'filters', 'canExport', 'totals', 'amounts');
     }
 
+    /** Return independent totals for each currency. Values from different markets are never added. */
+    public static function summaries(array $report): array
+    {
+        if (! $report['amounts']) {
+            return [];
+        }
+        $totals = DB::query()->fromSub((clone $report['query'])->reorder(), 'results')
+            ->select('currency', 'precision')->groupBy('currency', 'precision')->orderBy('currency');
+        foreach ($report['totals'] as $column) {
+            $totals->selectRaw("coalesce(sum($column),0) as $column");
+        }
+
+        return $totals->get()->map(fn ($row) => (array) $row)->all();
+    }
+
     public static function totals(Builder $query, array $fields): array
     {
         if (! $fields) {
             return [];
         }
-        $totals = DB::query()->fromSub((clone $query)->reorder(),'results');
+        $totals = DB::query()->fromSub((clone $query)->reorder(), 'results');
         foreach ($fields as $column) {
             $totals->selectRaw("coalesce(sum($column),0) as $column");
         }

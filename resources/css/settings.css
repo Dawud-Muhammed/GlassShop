@@ -1,0 +1,202 @@
+.config {
+  overflow-wrap: anywhere;
+}
+.config :is(section, article, div, label, fieldset, form) {
+  min-width: 0;
+}
+.config :is(input, select, textarea) {
+  max-width: 100%;
+}
+.config input[type='color'] {
+  min-height: 3rem;
+  padding: 4px;
+  cursor: pointer;
+}
+.config .catalog-choice {
+  flex-direction: row;
+  align-items: center;
+  display: flex;
+  gap: 0.65rem;
+}
+.config .catalog-choice input {
+  flex-shrink: 0;
+}
+.config .brand-sample {
+  width: 100%;
+  height: 7rem;
+  background: var(--glass);
+  box-shadow: var(--glass-edge);
+  border-radius: var(--radius-sm);
+  object-fit: contain;
+}
+.config .config-wizard {
+  background: var(--glass);
+  box-shadow: var(--glass-edge);
+  color: var(--ink);
+}
+.config-wizard a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.config-wizard progress {
+  width: 100%;
+  height: 0.6rem;
+  accent-color: var(--rose);
+}
+.config .config-wizard strong,
+.config-bar,
+.config-override {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.config-bar,
+.config-override {
+  justify-content: space-between;
+}
+.config-override {
+  border-top: 1px solid var(--ink-12);
+  padding-block: 1rem;
+}
+.config-override > div:first-child {
+  flex: 1 1 60%;
+}
+.config .config-cutover {
+  border: 2px solid var(--rose);
+}
+.config-choices {
+  max-height: 20rem;
+  overflow-y: auto;
+  padding: 5px;
+}
+.config-changes > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--ink-8);
+  padding-block: 0.75rem;
+}
+.config-changes del {
+  color: var(--ink-60);
+}
+.config-changes span {
+  color: var(--cobalt-dark);
+}
+.config [role='alert']:not(:empty) {
+  color: var(--status-err);
+  background: var(--status-err-bg);
+  padding: 0.75rem;
+  border-radius: var(--radius-sm);
+}
+.config-preview {
+  margin: auto;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--ink-8);
+  width: 100%;
+  overflow: hidden;
+  container-type: inline-size;
+}
+.config-preview.mobile {
+  max-width: 360px;
+}
+.config-preview.email {
+  max-width: 520px;
+}
+.config-preview header {
+  font-size: 1.5rem;
+  font-weight: 800;
+  display: flex;
+  gap: 0.4em;
+  align-items: center;
+}
+.config-preview :is(header, .config-hero) {
+  background: white;
+  color: var(--preview-color);
+}
+.config-preview.print header {
+  color: black;
+  background: white;
+}
+.config-preview :is(header, div) {
+  padding: 1.25rem;
+}
+.config-hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+}
+.config-hero img {
+  width: 100%;
+  object-fit: contain;
+  max-height: 220px;
+}
+.config-hero h3 {
+  font-size: clamp(1rem, 4cqw, 2rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.config-hero h3 span {
+  display: block;
+}
+.config-hero h3 i {
+  color: var(--preview-accent);
+  font-style: normal;
+}
+.config-preview .config-hero.showroom {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  padding: 0;
+}
+.config-hero.showroom img {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  max-height: none;
+  object-fit: cover;
+}
+.config-hero.showroom h3 {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  width: 25%;
+  top: 32.8%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  font-size: 2.95cqw;
+  font-weight: 850;
+  line-height: 0.94;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.config-hero.showroom h3.long {
+  font-size: 2.18cqw;
+}
+.config-preview.mobile .config-hero.showroom {
+  aspect-ratio: 9 / 16;
+}
+.config-preview.mobile .config-hero.showroom h3 {
+  top: 24%;
+  width: 88%;
+  font-size: 9.2cqw;
+}
+.config-preview.mobile .config-hero.showroom h3.long {
+  font-size: 6.2cqw;
+}
+.config-preview strong {
+  color: var(--preview-accent);
+}
+.config-preview.print strong {
+  color: black;
+}
+@media (max-width: 540px) {
+  .config-changes > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .config-override > div:first-child {
+    flex-basis: 100%;
+  }
+}

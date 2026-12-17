@@ -2,7 +2,6 @@ export const copy = {
     skipToContent: 'Skip to content',
     navEyeglasses: 'Eyeglasses',
     navSunglasses: 'Sunglasses',
-    navFitGuide: 'Fit guide',
     navSearch: 'Search frames',
     navShopDesk: 'Shop desk',
     navMyOrders: 'My orders',
@@ -10,16 +9,14 @@ export const copy = {
     navSignOut: 'Sign out',
     navBag: 'Shopping bag',
     navCloseMenu: 'Close navigation',
-    locationBahirDar: 'Bahir Dar, Ethiopia',
-    footerHours: 'Mon–Sat · 8:30–19:00 EAT · Tana Sub-city',
 
     // Catalog
     collectionHeading: 'The collection',
-    collectionIntro: 'Explore optical frames and sunglasses for pickup or arranged delivery.',
+    collectionIntro: 'Explore frames for pickup or delivery.',
     kindAll: 'All frames',
     kindOptical: 'Eyeglasses',
     kindSun: 'Sunglasses',
-    searchPlaceholder: 'Search frame, SKU, finish, or material',
+    searchPlaceholder: 'Search frames, SKU, finish or material',
     clearFilters: 'Reset filters',
     compareBar: 'Compare frames',
     compareOpen: 'Compare now',
@@ -32,15 +29,6 @@ export const copy = {
     resultsCount: 'frames shown',
     noMatches: 'No frames match these filters',
     noFramesYet: 'New frames are being cataloged.',
-
-    // Fit guide
-    fitEyebrow: 'Sizing & proportions',
-    fitHeading: 'Find your size.',
-    fitBody:
-        'Check the three millimetre numbers stamped inside the temple of a pair you already wear comfortably.',
-    fitLens: 'Lens width',
-    fitBridge: 'Bridge width',
-    fitTemple: 'Arm length',
 
     // Product
     allFrames: 'All frames',

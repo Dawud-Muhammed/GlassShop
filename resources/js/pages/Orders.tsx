@@ -1,10 +1,22 @@
 import { Link, router, usePage } from '@inertiajs/react'
-import { useState, type FormEvent } from 'react'
+import { memo, useState, type FormEvent } from 'react'
 import { ArrowRight, CircleCheck, Clock, Download, Package, ShieldCheck } from 'lucide-react'
 import { ShopHead } from '../components/ShopHead'
 import { QrCode } from '../components/QrCode'
 import { Badge, Modal } from '../components/ui/Primitives'
-import { type Shared, money } from '../types'
+import { FileField } from '../components/ui/FileField'
+import { FormFeedback } from '../components/ui/FormFeedback'
+import { useFilter } from '../components/ui/useFilter'
+import {
+    type Region,
+    type Shared,
+    money as formatMoney,
+    stamp,
+    calendarDate,
+    currencyStep,
+    major,
+    minor,
+} from '../types'
 import type { Method } from './PaymentSettings'
 import '../../css/order-flow.css'
 
@@ -14,10 +26,19 @@ type Item = {
     name: string
     quantity: number
     price: number
-    variant: { fit?: string; finish?: string; size?: string }
+    variant: {
+        fit?: string
+        finish?: string
+        size?: string
+        color_name?: string
+        lens_type?: string
+        lens_color?: string
+        frame_width?: number
+        lens_height?: number
+    }
 }
 type Event = { id: number; action: string; status: string; reason?: string; created_at: string }
-type Charge = { label: string; amount: number }
+type Charge = { label: string; amount: number; included?: boolean }
 type Quote = {
     id: number
     charges: Charge[]
@@ -31,6 +52,7 @@ type Payment = {
     provider: string
     reference: string
     destination: Method
+    repeated: boolean
     amount: number
     payment_date: string
     status: string
@@ -60,8 +82,12 @@ type Order = {
     lens: string
     fulfillment: string
     items: Item[]
-    terms: {
+    terms: Partial<Region> & {
         policies?: string
+        lens?: { id: string; label: string; amount: number }
+        handover_policy?: string
+        preparation?: string
+        branch_hours?: string
         pickup?: string
         delivery?: string
         branch_phone?: string
@@ -83,7 +109,7 @@ type Order = {
     refunds: Refund[]
     pickup_code: string | null
     handover: { collector: string; collector_type: string; created_at: string } | null
-    reviews: { notes?: string; status: string; created_at: string }[]
+    reviews: { id: number; attached: boolean; notes?: string; status: string; created_at: string }[]
     returns: { frame_id: number; quantity: number; resellable: boolean; created_at: string }[]
 }
 type Props = {
@@ -94,12 +120,14 @@ type Props = {
     status: string
     search: string
     filterBranch: number
+    filterCustomer: number | null
     previous: string | null
     next: string | null
 }
 const label: Record<string, string> = {
     requested: 'Requested',
     ready: 'Ready for pickup',
+    document_note: 'Record document correction',
     accept: 'Accept order',
     reject: 'Reject order',
     quote: 'Send revised quote',
@@ -107,7 +135,10 @@ const label: Record<string, string> = {
     correction: 'Request correction',
     decline: 'Decline quote',
     pay: 'Submit payment proof',
-    late_payment: 'Record late transfer',
+    report_transfer: 'I paid but cannot upload',
+    resolve_transfer: 'Resolve transfer inquiry',
+    late_payment: 'Record reported transfer',
+    optical: 'Optical review',
     review_payment: 'Start payment review',
     verify_payment: 'Verify transfer',
     reject_payment: 'Reject proof',
@@ -132,16 +163,8 @@ const title = (v: string) =>
         .replaceAll('_', ' ')
         .replaceAll('-', ' ')
         .replace(/^./, (c) => c.toUpperCase())
-const formatDate = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Africa/Addis_Ababa',
-    dateStyle: 'medium',
-    timeStyle: 'short',
-})
-const time = (v: string) =>
-    formatDate.format(new Date(v.includes('T') ? v : v.replace(' ', 'T') + '+03:00')) + ' EAT'
-const etb = (amount: number) => (amount / 100).toFixed(2)
-const santim = (v: FormDataEntryValue | null) => String(Math.round(Number(v) * 100))
 const reasonActions = [
+    'document_note',
     'reject',
     'correction',
     'decline',
@@ -152,6 +175,7 @@ const reasonActions = [
     'approve_refund',
     'reject_refund',
     'reject_payment',
+    'resolve_transfer',
 ]
 const open = ['requested', 'accepted', 'confirmed', 'preparing', 'ready']
 
@@ -167,32 +191,60 @@ function Action({
     close: () => void
 }) {
     const [busy, setBusy] = useState(false)
-    const [error, setError] = useState('')
+    const [errors, setErrors] = useState<Record<string, string>>({})
+    const [attachment, setAttachment] = useState<File | null>(null)
+    const [progress, setProgress] = useState<number>()
+    const [revision] = useState(o.revision)
+    const changed = o.revision !== revision || !o.actions.includes(action)
     const [lines, setLines] = useState(1)
     const [chosen, setChosen] = useState(o.methods[0]?.id)
     const method = o.methods.find((m) => m.id === chosen)
     const payment = o.payments[0]
     const refund = o.refunds[0]
     const due = o.total - o.paid
+    const money = (amount: number) => formatMoney(amount, o.terms)
+    const step = currencyStep(o.terms)
+    const parse = (v: FormDataEntryValue | null) => String(minor(String(v), o.terms))
     function send(e: FormEvent<HTMLFormElement>) {
         e.preventDefault()
-        if (busy) return
+        if (busy || changed) return
         const form = new FormData(e.currentTarget)
-        if (form.has('amount')) form.set('amount', santim(form.get('amount')))
-        form.getAll('charge').forEach((v, i) => form.set('charges[' + i + '][amount]', santim(v)))
+        try {
+            if (form.has('amount')) form.set('amount', parse(form.get('amount')))
+            form.getAll('charge').forEach((v, i) => form.set('charges[' + i + '][amount]', parse(v)))
+        } catch (error) {
+            setErrors({ amount: error instanceof Error ? error.message : 'Check the entered amounts.' })
+            return
+        }
         form.delete('charge')
-        form.set('revision', String(o.revision))
+        form.set('revision', String(revision))
         if (staff) form.set('branch_id', String(o.branch_id))
         setBusy(true)
-        setError('')
+        setErrors({})
+        setProgress(undefined)
         router.post((staff ? '/admin' : '') + '/orders/' + o.id + '/' + action, form, {
             preserveScroll: true,
-            onError: (errors) => setError(Object.values(errors).join(' ')),
+            onProgress: (event) => setProgress(event?.percentage),
+            onError: setErrors,
             onSuccess: close,
             onFinish: () => setBusy(false),
         })
     }
 
+    if (changed)
+        return (
+            <Modal title="Order updated" onClose={close}>
+                <div className="stack">
+                    <p role="alert">
+                        This order changed while you were working. Review the current status before
+                        continuing.
+                    </p>
+                    <button className="btn" onClick={close}>
+                        Review order
+                    </button>
+                </div>
+            </Modal>
+        )
     return (
         <Modal
             title={title(action)}
@@ -204,6 +256,13 @@ function Action({
                 <p>
                     <strong>{o.number}</strong> · {o.branch_name} · {money(o.total)}
                 </p>
+                {action === 'document_note' && (
+                    <p>
+                        Identify the document and explain the correction. This adds a dated note for the
+                        customer and retains the original document and amounts. Leave out account numbers and
+                        clinical information.
+                    </p>
+                )}
                 {action === 'accept' && (
                     <p>
                         Confirm stock, optical work and fulfillment. This accepts the displayed total and
@@ -213,8 +272,9 @@ function Action({
                 {action === 'quote' && (
                     <>
                         <p>
-                            Include every agreed adjustment to the frame subtotal. Use a negative amount for a
-                            discount. This replaces any previous proposal.
+                            Enter adjustments to the original request. Use a negative amount for a discount.
+                            Existing lens and delivery charges stay in place and tax is recalculated. This
+                            replaces any previous proposal.
                         </p>
                         {Array.from({ length: lines }, (_, i) => (
                             <div className="grid-fields" key={i}>
@@ -223,8 +283,8 @@ function Action({
                                     <input name={'charges[' + i + '][label]'} required maxLength={80} />
                                 </label>
                                 <label>
-                                    ETB
-                                    <input name="charge" type="number" step="0.01" required />
+                                    {o.terms.currency}
+                                    <input name="charge" type="number" step={step} required />
                                 </label>
                             </div>
                         ))}
@@ -272,6 +332,19 @@ function Action({
                         </label>
                     </>
                 )}
+                {action === 'report_transfer' && (
+                    <p>
+                        Use this only if you already sent money and cannot submit proof. The branch will hold
+                        your order while it investigates. Contact the branch with the original reference and
+                        receipt. Do not send another transfer.
+                    </p>
+                )}
+                {action === 'prepare' && (
+                    <p>
+                        Confirm the agreed frame, size, lens work and accessories against the accepted order.{' '}
+                        {o.terms.preparation}
+                    </p>
+                )}
                 {action === 'pay' && method && (
                     <>
                         <label>
@@ -314,16 +387,18 @@ function Action({
                 {action === 'late_payment' && (
                     <>
                         <p>
-                            Use a receipt supplied by the customer. It will be visible to them. Verified funds
-                            on an expired order are eligible for a refund only.
+                            Use a receipt supplied by the customer. It will be visible to them.
+                            {['expired', 'cancelled'].includes(o.status) &&
+                                ' Verified funds on this closed order are eligible for a refund only.'}
                         </p>
                         <label>
                             Provider
-                            <select name="provider">
-                                <option>Bank transfer</option>
-                                <option>Telebirr</option>
-                                <option>M-PESA</option>
-                            </select>
+                            <input
+                                required
+                                name="provider"
+                                maxLength={60}
+                                placeholder="Provider on the receipt"
+                            />
                         </label>
                     </>
                 )}
@@ -337,15 +412,17 @@ function Action({
                     action,
                 ) && (
                     <label>
-                        Amount in ETB
+                        Amount in {o.terms.currency}
                         <input
                             required
                             name="amount"
                             type="number"
-                            min="0.01"
-                            step="0.01"
-                            max={action === 'request_refund' ? etb(o.paid - o.refunded) : undefined}
-                            defaultValue={action === 'pay' ? etb(due) : undefined}
+                            min={step}
+                            step={step}
+                            max={
+                                action === 'request_refund' ? major(o.paid - o.refunded, o.terms) : undefined
+                            }
+                            defaultValue={action === 'pay' ? major(due, o.terms) : undefined}
                         />
                     </label>
                 )}
@@ -364,16 +441,15 @@ function Action({
                     </label>
                 )}
                 {['late_payment', 'pay', 'upload_prescription', 'send_refund'].includes(action) && (
-                    <label>
-                        {action === 'upload_prescription' ? 'Prescription' : 'Receipt or screenshot'} · JPEG,
-                        PNG or PDF up to 5 MB
-                        <input
-                            type="file"
-                            name={action === 'upload_prescription' ? 'prescription' : 'evidence'}
-                            required
-                            accept=".jpg,.jpeg,.png,.pdf"
-                        />
-                    </label>
+                    <FileField
+                        name={action === 'upload_prescription' ? 'prescription' : 'evidence'}
+                        label={action === 'upload_prescription' ? 'Prescription' : 'Receipt or screenshot'}
+                        kind="document"
+                        required
+                        disabled={busy}
+                        value={attachment}
+                        onChange={setAttachment}
+                    />
                 )}
                 {['verify_payment', 'verify_refund'].includes(action) && (
                     <label>
@@ -382,6 +458,7 @@ function Action({
                     </label>
                 )}
                 {(action === 'reject_payment' ||
+                    action === 'resolve_transfer' ||
                     (action === 'reject_refund' && refund.status === 'submitted')) && (
                     <label>
                         <input type="checkbox" name="resolved" required /> I resolved any pending transfer or
@@ -455,20 +532,44 @@ function Action({
                         Refund amount {money(refund.amount)} · {refund.reason}
                     </p>
                 )}
+                {o.terms.policies && (action.includes('refund') || action.includes('cancel')) && (
+                    <details>
+                        <summary>Terms accepted for this order</summary>
+                        <p>{o.terms.policies}</p>
+                    </details>
+                )}
                 {reasonActions.includes(action) && (
                     <label>
                         Reason visible to the customer and shop
                         <textarea required maxLength={500} name="reason" />
                     </label>
                 )}
-                {error && (
-                    <p role="alert" className="luma-alert luma-alert--err">
-                        {error}
-                    </p>
-                )}
+                <FormFeedback
+                    busy={busy}
+                    progress={attachment ? progress : undefined}
+                    pending={
+                        attachment && progress !== 100
+                            ? 'Uploading private file…'
+                            : 'Waiting for confirmation…'
+                    }
+                    errors={errors}
+                />
                 <div className="actions">
-                    <button disabled={busy} className="btn">
-                        {busy ? 'Saving…' : title(action)}
+                    <button
+                        disabled={busy}
+                        className={
+                            [
+                                'reject',
+                                'reject_payment',
+                                'reject_refund',
+                                'decline',
+                                'approve_cancel',
+                            ].includes(action)
+                                ? 'btn danger'
+                                : 'btn'
+                        }
+                    >
+                        {title(action)}
                     </button>
                     <button type="button" disabled={busy} className="btn secondary" onClick={close}>
                         Back
@@ -479,9 +580,11 @@ function Action({
     )
 }
 
-function OrderCard({ order: o, staff }: { order: Order; staff: boolean }) {
+const OrderCard = memo(function OrderCard({ order: o, staff }: { order: Order; staff: boolean }) {
     const { workspace } = usePage<Shared>().props
     const [selected, setSelected] = useState('')
+    const money = (amount: number) => formatMoney(amount, o.terms)
+    const time = (instant: string) => stamp(instant, o.terms)
     const allowed = (p: string) => workspace?.permissions.includes(p)
     const latest = o.quotes[0]
     const needsMethod = o.actions.includes('pay') && !o.methods.length
@@ -489,8 +592,13 @@ function OrderCard({ order: o, staff }: { order: Order; staff: boolean }) {
     const delivery = o.fulfillment === 'delivery'
     const stage = open.indexOf(o.status)
     const canSeeRx = !staff || allowed('prescriptions.view')
+    const incoming = o.status === 'requested' && latest?.status !== 'pending' && o.rx_status !== 'correction'
+    const approved = o.quotes.find((q) => q.status === 'accepted')
+    const invoice =
+        (o.paid > 0 || ['accepted', 'confirmed', 'preparing', 'ready', 'completed'].includes(o.status)) &&
+        (!staff || allowed('payments.view'))
     return (
-        <article className="panel stack order-flow">
+        <article className="panel stack order-flow" id={'order-' + o.id}>
             <div className="order-heading">
                 <div>
                     <p className="muted small">
@@ -525,12 +633,30 @@ function OrderCard({ order: o, staff }: { order: Order; staff: boolean }) {
                 {delivery
                     ? 'Owner-arranged delivery' + (o.address ? ' · ' + o.address : '')
                     : 'Pickup · ' + (o.terms.branch_address || o.branch_name)}{' '}
-                · {title(o.lens || 'frame-only')}
+                · {o.terms.lens?.label || title(o.lens || 'frame-only')}
             </p>
+            {!staff && !o.cancel_pending && incoming && (
+                <p className="order-note">
+                    Your branch is reviewing the request. Wait for acceptance or a revised quote before
+                    paying.
+                </p>
+            )}
+            {o.payment_state === 'Transfer inquiry' && (
+                <p className="order-note">
+                    A transfer was reported. The reservation is protected while the branch checks. Attach the
+                    original receipt if available. Do not transfer more money.
+                </p>
+            )}
+            {['Under review', 'Proof submitted'].includes(o.payment_state || '') && !staff && stage >= 0 && (
+                <p className="order-note">
+                    The branch will verify your proof against its statement. Your items are reserved. Please
+                    wait before sending more funds.
+                </p>
+            )}
             {o.cancel_pending && (
                 <p className="order-note">Cancellation requested. Handover is paused pending review.</p>
             )}
-            {o.status === 'expired' && (
+            {['expired', 'cancelled'].includes(o.status) && (
                 <p className="order-note">
                     The reservation has ended. Any verified late transfer is eligible for a refund only.
                     {!staff &&
@@ -544,6 +670,11 @@ function OrderCard({ order: o, staff }: { order: Order; staff: boolean }) {
                         {delivery
                             ? 'Waiting for the owner’s authorized representative to collect the package.'
                             : 'Ready for collection at ' + o.branch_name + '.'}
+                    </p>
+                    <p>
+                        {[o.terms.branch_hours, o.terms.branch_phone, o.terms.handover_policy]
+                            .filter(Boolean)
+                            .join(' · ')}
                     </p>
                     {o.pickup_code && (
                         <div className="actions">
@@ -574,7 +705,17 @@ function OrderCard({ order: o, staff }: { order: Order; staff: boolean }) {
                             {item.name} × {item.quantity}
                             <br />
                             <small className="muted">
-                                {[item.sku, item.variant.finish, item.variant.fit, item.variant.size]
+                                {[
+                                    item.sku,
+                                    item.variant.color_name,
+                                    item.variant.finish,
+                                    item.variant.fit,
+                                    item.variant.size,
+                                    item.variant.lens_type,
+                                    item.variant.lens_color,
+                                    item.variant.frame_width && item.variant.frame_width + ' mm overall',
+                                    item.variant.lens_height && item.variant.lens_height + ' mm lens height',
+                                ]
                                     .filter(Boolean)
                                     .join(' · ')}
                             </small>
@@ -582,15 +723,17 @@ function OrderCard({ order: o, staff }: { order: Order; staff: boolean }) {
                         <span>{money(item.price * item.quantity)}</span>
                     </div>
                 ))}
-                {latest?.status === 'accepted' &&
-                    latest.charges.map((c, i) => (
-                        <div className="line" key={i}>
-                            <span>{c.label}</span>
-                            {money(c.amount)}
-                        </div>
-                    ))}
+                {approved?.charges.map((c, i) => (
+                    <div className="line" key={i}>
+                        <span>
+                            {c.label}
+                            {c.included && ' (included)'}
+                        </span>
+                        {money(c.amount)}
+                    </div>
+                ))}
                 <div className="line total-row">
-                    <strong>{o.status === 'requested' ? 'Frame subtotal' : 'Order total'}</strong>
+                    <strong>{o.status === 'requested' ? 'Request total' : 'Order total'}</strong>
                     <strong>{money(o.total)}</strong>
                 </div>
                 {o.paid > 0 && (
@@ -612,12 +755,20 @@ function OrderCard({ order: o, staff }: { order: Order; staff: boolean }) {
                     </div>
                 )}
             </div>
+            {invoice && (
+                <a className="under" href={'/orders/' + o.id + '/invoice'} target="_blank" rel="noreferrer">
+                    Print invoice
+                </a>
+            )}
             {latest?.status === 'pending' && (
                 <div className="order-note">
                     <h3>Revised quote</h3>
                     {latest.charges.map((c, i) => (
                         <div className="line" key={i}>
-                            <span>{c.label}</span>
+                            <span>
+                                {c.label}
+                                {c.included && ' (included)'}
+                            </span>
                             {money(c.amount)}
                         </div>
                     ))}
@@ -654,11 +805,23 @@ function OrderCard({ order: o, staff }: { order: Order; staff: boolean }) {
                     <strong>
                         {title(p.status)} · {money(p.amount)}
                     </strong>
+                    {staff && p.repeated && (
+                        <p role="alert">
+                            This evidence matches another submission. Reconcile both transfers before
+                            crediting any funds.
+                        </p>
+                    )}
+                    {['submitted', 'review'].includes(p.status) && p.amount > o.total - o.paid && (
+                        <p role="alert">
+                            The amount exceeds the outstanding balance. Staff must reconcile the difference
+                            before any credit. Do not pay again.
+                        </p>
+                    )}
                     <p>
                         {p.provider} · {p.destination.holder} · {p.destination.account}
                     </p>
                     <p>
-                        Reference {p.reference} · {p.payment_date}
+                        Reference {p.reference} · {calendarDate(p.payment_date, o.terms)}
                     </p>
                     {p.reason && <p>{p.reason}</p>}
                     <div className="actions">
@@ -668,7 +831,12 @@ function OrderCard({ order: o, staff }: { order: Order; staff: boolean }) {
                             </a>
                         )}
                         {p.status === 'verified' && (
-                            <a className="under" href={'/orders/' + o.id + '/receipts/' + p.id}>
+                            <a
+                                className="under"
+                                href={'/orders/' + o.id + '/receipts/' + p.id}
+                                target="_blank"
+                                rel="noreferrer"
+                            >
                                 <Download size={16} /> Receipt
                             </a>
                         )}
@@ -732,14 +900,23 @@ function OrderCard({ order: o, staff }: { order: Order; staff: boolean }) {
                             </p>
                             {q.charges.map((c, i) => (
                                 <p className="small" key={i}>
-                                    {c.label} · {money(c.amount)}
+                                    {c.label}
+                                    {c.included && ' (included)'} · {money(c.amount)}
                                 </p>
                             ))}
                         </div>
                     ))}
                     {o.reviews.map((v, i) => (
                         <p key={i}>
-                            {time(v.created_at)} · {title(v.status)} · {v.notes}
+                            {time(v.created_at)} · {title(v.status)} · {v.notes}{' '}
+                            {v.attached && (!staff || allowed('prescriptions.download')) && (
+                                <a
+                                    className="under"
+                                    href={'/orders/' + o.id + '/files/prescriptions/' + v.id}
+                                >
+                                    Prescription at this review
+                                </a>
+                            )}
                         </p>
                     ))}
                     {o.name && (
@@ -758,7 +935,7 @@ function OrderCard({ order: o, staff }: { order: Order; staff: boolean }) {
             {selected && <Action order={o} action={selected} staff={staff} close={() => setSelected('')} />}
         </article>
     )
-}
+})
 
 export default function Orders({
     orders,
@@ -768,11 +945,13 @@ export default function Orders({
     counts,
     search,
     filterBranch,
+    filterCustomer,
     previous,
     next,
 }: Props) {
     const { workspace, success } = usePage<Shared>().props
     const path = staff ? '/admin/orders' : '/orders'
+    const filter = useFilter(path)
     const statuses = [
         'active',
         'past',
@@ -783,8 +962,14 @@ export default function Orders({
         'expired',
         'cancellations',
     ]
+    if (workspace?.permissions.includes('prescriptions.view')) statuses.push('optical')
     if (workspace?.permissions.includes('payments.view')) statuses.push('payments')
     if (workspace?.permissions.includes('refunds.view')) statuses.push('refunds')
+    const filterParam = filterCustomer
+        ? '&customer=' + filterCustomer
+        : filterBranch
+          ? '&branch_id=' + filterBranch
+          : ''
     const heading = staff ? 'Branch orders' : 'My orders'
     const active = open.reduce((n, k) => n + (counts[k] || 0), 0)
     return (
@@ -797,10 +982,10 @@ export default function Orders({
                 </p>
             )}
             <nav className="actions" aria-label="Order summary">
-                <Link href={path + '?status=active'} className="btn secondary">
+                <Link href={path + '?status=active' + filterParam} className="btn secondary">
                     {active} active
                 </Link>
-                <Link href={path + '?status=past'} className="btn secondary">
+                <Link href={path + '?status=past' + filterParam} className="btn secondary">
                     {Object.values(counts).reduce((a, b) => a + b, 0) - active} past
                 </Link>
                 {!staff && (
@@ -809,13 +994,25 @@ export default function Orders({
                     </Link>
                 )}
             </nav>
+            {filterCustomer && (
+                <div className="actions">
+                    <span>Customer #{filterCustomer}</span>
+                    <Link className="under" href={path}>
+                        Clear customer filter
+                    </Link>
+                    <Link className="under" href="/admin/customers">
+                        Customer directory
+                    </Link>
+                </div>
+            )}
             <form
-                key={[search, status, filterBranch].join('-')}
+                key={[search, status, filterBranch, filterCustomer].join('-')}
                 className="actions"
                 onSubmit={(e) => {
                     e.preventDefault()
                     const f = new FormData(e.currentTarget)
-                    router.get(path, {
+                    filter.apply({
+                        ...(filterCustomer ? { customer: String(filterCustomer) } : {}),
                         q: String(f.get('q') || ''),
                         status: String(f.get('status') || ''),
                         branch_id: String(f.get('branch_id') || ''),
@@ -858,7 +1055,10 @@ export default function Orders({
                         </select>
                     </label>
                 )}
-                <button className="btn">Filter</button>
+                <button className="btn" disabled={!!filter.pending}>
+                    Filter
+                </button>
+                <FormFeedback busy={!!filter.pending} pending="Finding orders…" errors={filter.errors} />
                 <Link href={path} className="under">
                     Clear
                 </Link>
@@ -872,6 +1072,40 @@ export default function Orders({
                             Browse frames <ArrowRight size={16} />
                         </Link>
                     )}
+                </div>
+            )}
+            {staff && status === 'payments' && orders.length > 0 && (
+                <div className="table-wrap" tabIndex={0} role="region" aria-label="Payment review queue">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Order</th>
+                                <th>State</th>
+                                <th>Provider</th>
+                                <th>Submitted</th>
+                                <th>Balance</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {orders.map((o) => (
+                                <tr key={o.id}>
+                                    <td>
+                                        <a className="under" href={'#order-' + o.id}>
+                                            {o.number}
+                                        </a>
+                                    </td>
+                                    <td>{o.payment_state}</td>
+                                    <td>{o.payments[0]?.provider || '—'}</td>
+                                    <td>
+                                        {o.payments[0] && o.payment_state !== 'Transfer inquiry'
+                                            ? formatMoney(o.payments[0].amount, o.terms)
+                                            : '—'}
+                                    </td>
+                                    <td>{formatMoney(o.total - o.paid, o.terms)}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
                 </div>
             )}
             {orders.map((o) => (

@@ -1,7 +1,9 @@
+import { stamp } from '../types'
 import { router, useForm, usePage } from '@inertiajs/react'
 import { useState } from 'react'
 import { Building2, Copy, History, MailPlus, Pencil, Plus, ShieldCheck, UsersRound } from 'lucide-react'
 import { ShopHead } from '../components/ShopHead'
+import { FormFeedback } from '../components/ui/FormFeedback'
 import { Badge } from '../components/ui/Primitives'
 import type { Shared } from '../types'
 
@@ -56,16 +58,25 @@ function useAccess() {
     const { workspace } = usePage<Shared>().props
     const branch_id = workspace!.branch_id!
     const permissions = workspace!.permissions.filter((key) => key !== 'payments.manage')
+    const [changing, setChanging] = useState(false)
     const can = (key: string) => permissions.includes(key)
     function change(
         path: string,
         data: Record<string, string | boolean | number> = {},
         confirmation?: string,
     ) {
-        if (!confirmation || window.confirm(confirmation))
-            router.post('/admin/access/' + path, { ...data, branch_id }, { preserveScroll: true })
+        if (changing || (confirmation && !window.confirm(confirmation))) return
+        setChanging(true)
+        router.post(
+            '/admin/access/' + path,
+            { ...data, branch_id },
+            {
+                preserveScroll: true,
+                onFinish: () => setChanging(false),
+            },
+        )
     }
-    return { branch_id, permissions, can, change }
+    return { branch_id, permissions, can, change, changing }
 }
 
 function PermissionList({ items }: { items: string[] }) {
@@ -99,6 +110,7 @@ function Invite({ offers, roles }: Pick<AccessProps, 'offers' | 'roles'>) {
                 className="stack"
                 onSubmit={(e) => {
                     e.preventDefault()
+                    if (form.processing) return
                     form.post('/admin/access/invitations', {
                         preserveScroll: true,
                         onSuccess: () => form.reset(),
@@ -109,6 +121,8 @@ function Invite({ offers, roles }: Pick<AccessProps, 'offers' | 'roles'>) {
                     <label>
                         Full name
                         <input
+                            name="name"
+                            autoComplete="off"
                             required
                             maxLength={100}
                             value={data.name}
@@ -118,7 +132,9 @@ function Invite({ offers, roles }: Pick<AccessProps, 'offers' | 'roles'>) {
                     <label>
                         Email address
                         <input
+                            name="email"
                             type="email"
+                            autoComplete="off"
                             required
                             maxLength={254}
                             value={data.email}
@@ -128,7 +144,9 @@ function Invite({ offers, roles }: Pick<AccessProps, 'offers' | 'roles'>) {
                     <label>
                         Phone
                         <input
+                            name="phone"
                             type="tel"
+                            autoComplete="off"
                             required
                             maxLength={32}
                             value={data.phone}
@@ -189,6 +207,7 @@ function Invite({ offers, roles }: Pick<AccessProps, 'offers' | 'roles'>) {
                         </fieldset>
                     )
                 })}
+                <FormFeedback busy={form.processing} errors={form.errors} pending="Sending invitation…" />
                 <div className="actions">
                     <button
                         className="btn"
@@ -204,7 +223,7 @@ function Invite({ offers, roles }: Pick<AccessProps, 'offers' | 'roles'>) {
 }
 
 function Member({ member, roles }: { member: Employee; roles: Role[] }) {
-    const { branch_id, change } = useAccess()
+    const { branch_id, change, changing } = useAccess()
     const form = useForm({ branch_id, name: member.name, phone: member.phone ?? '' })
     const path = 'team/' + member.id + '/'
     const allowed = (key: string) => member.actions.includes(key)
@@ -226,12 +245,14 @@ function Member({ member, roles }: { member: Employee; roles: Role[] }) {
                         className="grid-fields"
                         onSubmit={(e) => {
                             e.preventDefault()
+                            if (form.processing) return
                             form.post('/admin/access/' + path + 'update', { preserveScroll: true })
                         }}
                     >
                         <label>
                             Full name
                             <input
+                                name="name"
                                 value={form.data.name}
                                 required
                                 maxLength={100}
@@ -241,19 +262,25 @@ function Member({ member, roles }: { member: Employee; roles: Role[] }) {
                         <label>
                             Phone
                             <input
+                                name="phone"
                                 type="tel"
                                 maxLength={32}
                                 value={form.data.phone}
                                 onChange={(e) => form.setData('phone', e.target.value)}
                             />
                         </label>
+                        <FormFeedback busy={form.processing} errors={form.errors} />
                         <div>
-                            <button className="btn secondary" disabled={form.processing || !form.isDirty}>
+                            <button
+                                className="btn secondary"
+                                disabled={changing || form.processing || !form.isDirty}
+                            >
                                 Save profile
                             </button>
                         </div>
                     </form>
                 )}
+                <FormFeedback busy={changing} pending="Updating access…" />
                 {(allowed('roles.assign') || allowed('roles.revoke')) && (
                     <fieldset>
                         <legend>Roles at this branch</legend>
@@ -271,6 +298,7 @@ function Member({ member, roles }: { member: Employee; roles: Role[] }) {
                                     <button
                                         key={role.id}
                                         className={'btn ' + (has ? 'danger' : 'secondary')}
+                                        disabled={changing}
                                         onClick={() =>
                                             change(
                                                 path + 'roles',
@@ -290,6 +318,7 @@ function Member({ member, roles }: { member: Employee; roles: Role[] }) {
                     {!member.suspended_at && allowed('staff.revoke_sessions') && (
                         <button
                             className="btn secondary"
+                            disabled={changing}
                             onClick={() =>
                                 change(
                                     path + 'revoke_sessions',
@@ -304,6 +333,7 @@ function Member({ member, roles }: { member: Employee; roles: Role[] }) {
                     {!member.suspended_at && allowed('staff.suspend') && (
                         <button
                             className="btn danger"
+                            disabled={changing}
                             onClick={() =>
                                 change(
                                     path + 'suspend',
@@ -318,6 +348,7 @@ function Member({ member, roles }: { member: Employee; roles: Role[] }) {
                     {member.suspended_at && allowed('staff.reactivate') && (
                         <button
                             className="btn"
+                            disabled={changing}
                             onClick={() =>
                                 change(
                                     path + 'reactivate',
@@ -336,7 +367,7 @@ function Member({ member, roles }: { member: Employee; roles: Role[] }) {
 }
 
 function Team({ team, offers, roles, invites }: AccessProps) {
-    const { can, change } = useAccess()
+    const { can, change, changing } = useAccess()
     const [search, setSearch] = useState('')
     const filtered = team.filter((m) => (m.name + ' ' + m.email).toLowerCase().includes(search.toLowerCase()))
     return (
@@ -345,14 +376,16 @@ function Team({ team, offers, roles, invites }: AccessProps) {
             {!!invites.length && (
                 <section className="panel stack">
                     <h2>Pending invitations</h2>
+                    <FormFeedback busy={changing} pending="Updating invitation…" />
                     {invites.map((invite) => (
                         <div key={invite.id} className="actions">
                             <strong>{invite.name}</strong>
                             <span>{invite.email}</span>
-                            <small>Valid until {invite.expires_at} EAT</small>
+                            <small>Valid until {stamp(invite.expires_at)}</small>
                             {invite.canResend && (
                                 <button
                                     className="btn secondary"
+                                    disabled={changing}
                                     onClick={() =>
                                         change(
                                             'invitations/' + invite.id + '/resend',
@@ -367,6 +400,7 @@ function Team({ team, offers, roles, invites }: AccessProps) {
                             {can('staff.cancel') && (
                                 <button
                                     className="btn danger"
+                                    disabled={changing}
                                     onClick={() =>
                                         change(
                                             'invitations/' + invite.id + '/cancel',
@@ -403,6 +437,7 @@ function Team({ team, offers, roles, invites }: AccessProps) {
 
 function RoleEditor({ role, duplicate, close }: { role?: Role; duplicate: boolean; close: () => void }) {
     const { branch_id, permissions } = useAccess()
+    const { team } = usePage<Shared & AccessProps>().props
     const edit = role && !duplicate
     const form = useForm({
         branch_id,
@@ -417,6 +452,7 @@ function RoleEditor({ role, duplicate, close }: { role?: Role; duplicate: boolea
             className="panel stack"
             onSubmit={(e) => {
                 e.preventDefault()
+                if (form.processing) return
                 form.post('/admin/access/roles' + (edit ? '/' + role.id : ''), { onSuccess: close })
             }}
         >
@@ -426,6 +462,7 @@ function RoleEditor({ role, duplicate, close }: { role?: Role; duplicate: boolea
                     Role name
                     <input
                         required
+                        name="name"
                         maxLength={80}
                         value={data.name}
                         onChange={(e) => setData('name', e.target.value)}
@@ -434,6 +471,7 @@ function RoleEditor({ role, duplicate, close }: { role?: Role; duplicate: boolea
                 <label>
                     Description
                     <input
+                        name="description"
                         maxLength={500}
                         value={data.description}
                         onChange={(e) => setData('description', e.target.value)}
@@ -470,11 +508,33 @@ function RoleEditor({ role, duplicate, close }: { role?: Role; duplicate: boolea
                     </fieldset>
                 ))}
             </div>
+            {edit && (
+                <section aria-live="polite" className="stack">
+                    <h3>Impact at this branch</h3>
+                    <p>
+                        Assigned staff ·{' '}
+                        {team
+                            .filter((m) => m.assigned.includes(role.id))
+                            .map((m) => m.name)
+                            .join(', ') || 'No visible members'}
+                    </p>
+                    <p>
+                        Added ·{' '}
+                        {data.permissions.filter((k) => !role.permissions.includes(k)).join(', ') || 'None'}
+                    </p>
+                    <p>
+                        Removed ·{' '}
+                        {role.permissions.filter((k) => !data.permissions.includes(k)).join(', ') || 'None'}
+                    </p>
+                    <small>Staff may retain permissions through other roles at the same branch.</small>
+                </section>
+            )}
+            <FormFeedback busy={form.processing} errors={form.errors} pending="Saving permissions…" />
             <div className="actions">
                 <button className="btn" disabled={form.processing || !data.permissions.length}>
                     Save role · {data.permissions.length} permissions
                 </button>
-                <button type="button" className="btn secondary" onClick={close}>
+                <button type="button" className="btn secondary" disabled={form.processing} onClick={close}>
                     Cancel
                 </button>
             </div>
@@ -483,7 +543,7 @@ function RoleEditor({ role, duplicate, close }: { role?: Role; duplicate: boolea
 }
 
 function Roles({ roles, team }: AccessProps) {
-    const { can, permissions, change } = useAccess()
+    const { can, permissions, change, changing } = useAccess()
     const [editor, setEditor] = useState<{ role?: Role; duplicate: boolean } | null>(null)
     if (editor) return <RoleEditor {...editor} close={() => setEditor(null)} />
     return (
@@ -496,6 +556,7 @@ function Roles({ roles, team }: AccessProps) {
                     </button>
                 </div>
             )}
+            <FormFeedback busy={changing} pending="Updating role…" />
             {roles.map((role) => {
                 const members = team.filter((m) => m.assigned.includes(role.id))
                 return (
@@ -544,6 +605,7 @@ function Roles({ roles, team }: AccessProps) {
                             {role.archivable && (
                                 <button
                                     className="btn danger"
+                                    disabled={changing}
                                     onClick={() =>
                                         change(
                                             'roles/' + role.id,
@@ -565,7 +627,7 @@ function Roles({ roles, team }: AccessProps) {
 }
 
 function BranchForm({ branch, team }: { branch?: Branch; team: Employee[] }) {
-    const { branch_id, can, change } = useAccess()
+    const { branch_id, can, change, changing } = useAccess()
     const actor = usePage<Shared>().props.auth.user
     const form = useForm({
         branch_id,
@@ -583,6 +645,7 @@ function BranchForm({ branch, team }: { branch?: Branch; team: Employee[] }) {
             className="panel stack"
             onSubmit={(e) => {
                 e.preventDefault()
+                if (form.processing) return
                 form.post('/admin/access/branches' + (branch ? '/' + branch.id : ''), {
                     onSuccess: () => {
                         if (!branch) form.reset()
@@ -596,6 +659,8 @@ function BranchForm({ branch, team }: { branch?: Branch; team: Employee[] }) {
                     <label key={field}>
                         {field === 'hours' ? 'Opening hours' : field[0].toUpperCase() + field.slice(1)}
                         <input
+                            name={field}
+                            type={field === 'phone' ? 'tel' : 'text'}
                             value={data[field]}
                             required={field === 'code' || field === 'name'}
                             maxLength={
@@ -609,6 +674,7 @@ function BranchForm({ branch, team }: { branch?: Branch; team: Employee[] }) {
                     <label>
                         Branch manager
                         <select
+                            name="manager_id"
                             value={data.manager_id}
                             onChange={(e) => setData('manager_id', e.target.value)}
                         >
@@ -632,19 +698,26 @@ function BranchForm({ branch, team }: { branch?: Branch; team: Employee[] }) {
             <label>
                 <input
                     type="checkbox"
+                    name="pickup"
                     checked={data.pickup}
                     onChange={(e) => setData('pickup', e.target.checked)}
                 />
                 Available for pickup
             </label>
+            <FormFeedback
+                busy={changing || form.processing}
+                errors={form.errors}
+                pending="Updating branch…"
+            />
             <div className="actions">
-                <button className="btn" disabled={form.processing}>
+                <button className="btn" disabled={changing || form.processing}>
                     {branch ? 'Save branch' : 'Create branch'}
                 </button>
                 {branch && can('branches.deactivate') && (
                     <button
                         className="btn danger"
                         type="button"
+                        disabled={changing}
                         onClick={() =>
                             change(
                                 'branches/' + branch.id,
@@ -662,9 +735,10 @@ function BranchForm({ branch, team }: { branch?: Branch; team: Employee[] }) {
 }
 
 function Locations({ branches, team }: AccessProps) {
-    const { can, change } = useAccess()
+    const { can, change, changing } = useAccess()
     return (
         <>
+            <FormFeedback busy={changing} pending="Updating branch…" />
             {branches.map((branch) =>
                 branch.active && can('branches.update') ? (
                     <BranchForm branch={branch} team={team} key={branch.id} />
@@ -691,6 +765,7 @@ function Locations({ branches, team }: AccessProps) {
                             <div>
                                 <button
                                     className="btn secondary"
+                                    disabled={changing}
                                     onClick={() =>
                                         change(
                                             'branches/' + branch.id,
@@ -719,7 +794,7 @@ function Changes({ history }: AccessProps) {
             {history.map((row) => (
                 <details key={row.id}>
                     <summary>
-                        {row.action} · {row.subject} · {row.created_at}
+                        {row.action} · {row.subject} · {stamp(row.created_at)}
                     </summary>
                     <p>{row.actor_id ? 'Account ' + row.actor_id : 'Account activation'}</p>
                     <p>Before · {row.prior}</p>

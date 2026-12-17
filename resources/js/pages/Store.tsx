@@ -1,182 +1,101 @@
 import { ShopHead as Head } from '../components/ShopHead'
-import { Link, router, usePage } from '@inertiajs/react'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Eye, Ruler, Scale, Search, ShoppingCart, SlidersHorizontal, X } from 'lucide-react'
+import { Link, router, usePage, useRemember } from '@inertiajs/react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState, memo, useCallback } from 'react'
+import { Eye, Columns2, X } from 'lucide-react'
 import { HeroSection } from '../components/HeroSection'
-import { Badge, Button, Modal, Price } from '../components/ui/Primitives'
-import { useCartDrawer } from '../context/CartDrawerContext'
+import { Button, Modal, Price } from '../components/ui/Primitives'
+import { ProductCard, AddToBag, VariantOptions, productHref, isAccessory } from '../components/ProductCard'
+import { CollectionControls } from '../components/CollectionControls'
+import { catalogue, readFilters, filterUrl, emptyFilters, pageSize, type Filters } from '../collection'
 import { Cover, FrameGallery } from '../components/FrameGallery'
 import { fitFor, type Listing as Frame } from '../catalog'
 import { copy } from '../copy'
-import { type FaceWidth, type Shared, money, type Shape } from '../types'
-
-type PriceBand = '' | 'under-3000' | '3000-4000' | 'over-4000'
-
-function readUrlFilters() {
-    if (typeof window === 'undefined') {
-        return {
-            kind: 'all',
-            collection: '',
-            shape: '',
-            material: '',
-            width: '',
-            price: '' as PriceBand,
-            sort: '',
-            q: '',
-        }
-    }
-    const p = new URLSearchParams(window.location.search)
-    return {
-        kind: p.get('kind') === 'optical' ? 'optical' : p.get('kind') === 'sun' ? 'sun' : 'all',
-        collection: p.get('collection') || '',
-        shape: (p.get('shape') || '') as '' | Shape,
-        material: p.get('material') || '',
-        width: (p.get('width') || '') as '' | FaceWidth,
-        price: (p.get('price') || '') as PriceBand,
-        sort: p.get('sort') || '',
-        q: p.get('q') || '',
-    }
-}
+import { type Shared, money } from '../types'
 
 export default function Store({ frames }: { frames: Frame[] }) {
     const {
-        url,
         props: { shop },
     } = usePage<Shared>()
     const featured = frames.find(
         (f) => f.id === shop.featured_model && f.media.some((m) => m.kind === 'model'),
     )
-    const silhouettes = Array.from(new Set(frames.map((f) => f.product.silhouette))).sort()
-    const { bagMap, busyIds, updateQuantity } = useCartDrawer()
-    const initial = useMemo(() => readUrlFilters(), [])
-
-    const [kind, setKind] = useState<'all' | 'optical' | 'sun'>(initial.kind as 'all' | 'optical' | 'sun')
-    const [collection, setCollection] = useState(initial.collection)
-    const [shape, setShape] = useState<string>(initial.shape)
-    const [material, setMaterial] = useState<string>(initial.material)
-    const [width, setWidth] = useState<string>(initial.width)
-    const [priceBand, setPriceBand] = useState<PriceBand>(initial.price)
-    const [sort, setSort] = useState<string>(initial.sort)
-    const [q, setQ] = useState<string>(initial.q)
-
-    const [filtersOpen, setFiltersOpen] = useState(false)
-    const [quickFrame, setQuickFrame] = useState<Frame | null>(null)
-    const [compareIds, setCompareIds] = useState<number[]>([])
+    const [{ filters, page }, setView] = useState(() => readFilters(window.location.search))
+    const [chosen, choose] = useRemember<Record<number, number>>({}, 'Store:variants')
+    const [quickId, setQuickId] = useState<number | null>(null)
+    const quickFrame = quickId === null ? null : frames.find((f) => f.id === quickId)
+    const setQuickFrame = useCallback((frame: Frame | null) => setQuickId(frame?.id ?? null), [])
+    const [compareIds, setCompareIds] = useRemember<number[]>([], 'Store:compare')
     const [compareOpen, setCompareOpen] = useState(false)
-
-    const searchInputRef = useRef<HTMLInputElement>(null)
-    const isInitialMount = useRef(true)
-
-    const materials = useMemo(() => Array.from(new Set(frames.map((f) => f.material))).sort(), [frames])
-
-    useEffect(() => {
-        const { hash, searchParams } = new URL(window.location.href)
-        if (hash === '#collection' || hash === '#fit') {
-            const id = requestAnimationFrame(() => {
-                document.querySelector(hash)?.scrollIntoView({ behavior: 'instant' })
-                if (searchParams.has('search')) searchInputRef.current?.focus({ preventScroll: true })
-            })
-            return () => cancelAnimationFrame(id)
-        }
-    }, [url])
-
-    // Sync filter state to URL via Inertia partial reload (without resetting scroll)
-    useEffect(() => {
-        if (isInitialMount.current) {
-            isInitialMount.current = false
-            return
-        }
-        const query: Record<string, string> = {}
-        if (kind !== 'all') query.kind = kind
-        if (shape) query.shape = shape
-        if (collection) query.collection = collection
-        if (material) query.material = material
-        if (width) query.width = width
-        if (priceBand) query.price = priceBand
-        if (sort) query.sort = sort
-        if (q.trim()) query.q = q.trim()
-
-        const timer = window.setTimeout(() => {
-            router.get('/', query, {
-                only: ['frames'],
-                preserveState: true,
-                preserveScroll: true,
-                replace: true,
-            })
-        }, 160)
-
-        return () => window.clearTimeout(timer)
-    }, [kind, collection, shape, material, width, priceBand, sort, q])
-
-    const visible = useMemo(() => {
-        const term = q.toLowerCase().trim()
-        const filtered = frames.filter((frame) => {
-            if (kind !== 'all' && frame.sun !== (kind === 'sun')) return false
-            if (collection && frame.product.collection !== collection) return false
-            if (shape && frame.product.silhouette !== shape) return false
-            if (material && frame.material !== material) return false
-            if (width && fitFor(frame).faceWidth !== width) return false
-            if (priceBand === 'under-3000' && frame.price >= 300000) return false
-            if (priceBand === '3000-4000' && (frame.price < 300000 || frame.price > 400000)) return false
-            if (priceBand === 'over-4000' && frame.price <= 400000) return false
-            if (term) {
-                const hay = [
-                    frame.name,
-                    frame.sku,
-                    frame.finish,
-                    frame.product.silhouette,
-                    frame.material,
-                    frame.product.brand,
-                    frame.product.category,
-                    frame.product.collection,
-                    frame.size,
-                    frame.color_name,
-                ]
-                    .join(' ')
-                    .toLowerCase()
-                if (!hay.includes(term)) return false
-            }
-            return true
-        })
-
-        if (sort === 'asc') return [...filtered].sort((a, b) => a.price - b.price)
-        if (sort === 'desc') return [...filtered].sort((a, b) => b.price - a.price)
-        return filtered
-    }, [frames, kind, collection, shape, material, width, priceBand, sort, q])
-
-    const hasActiveFilters = Boolean(
-        kind !== 'all' || collection || shape || material || width || priceBand || sort || q.trim(),
+    const { branch } = filters
+    const index = useMemo(() => catalogue(frames, shop), [frames, shop])
+    const deferred = useDeferredValue(filters)
+    const groups = useMemo(() => index.match(deferred), [deferred, index])
+    const pages = Math.ceil(groups.size / pageSize)
+    const current = Math.max(1, Math.min(page, pages))
+    const visible = useMemo(
+        () => [...groups].slice((current - 1) * pageSize, current * pageSize),
+        [groups, current],
     )
+    const select = useCallback(
+        (frame: Frame) => choose((prev) => ({ ...prev, [frame.product.id]: frame.id })),
+        [choose],
+    )
+    const pending = useRef<{ filters: Filters; replace: boolean } | null>(null)
 
-    function resetFilters() {
-        setKind('all')
-        setShape('')
-        setCollection('')
-        setMaterial('')
-        setWidth('')
-        setPriceBand('')
-        setSort('')
-        setQ('')
+    // All searchable fields are present. Client visits keep Back and the next
+    // server visit in sync without racing a background GET against a bag write.
+    function change(next: Filters, typing = false, number = 1) {
+        pending.current = {
+            filters: next,
+            replace: typing && !!new URLSearchParams(location.search).get('q'),
+        }
+        setView({ filters: next, page: number })
     }
-
-    function toggleCompare(id: number) {
-        setCompareIds((prev) => {
-            if (prev.includes(id)) return prev.filter((item) => item !== id)
-            if (prev.length >= 3) return [...prev.slice(1), id]
-            return [...prev, id]
-        })
+    // Publish only a committed result set. Intermediate keystrokes need no
+    // Inertia history serialization or page-wide context changes.
+    useEffect(() => {
+        if (pending.current?.filters !== deferred) return
+        const replace = pending.current.replace
+        pending.current = null
+        const url = filterUrl(deferred, current, location.search)
+        if (url === location.pathname + location.search) return
+        const options = { url, preserveState: true, preserveScroll: true }
+        if (replace) router.replace(options)
+        else router.push(options)
+    }, [deferred, current])
+    function move(number: number) {
+        change(filters, false, number)
+        document.getElementById('collection')?.focus({ preventScroll: true })
+        document.getElementById('collection')?.scrollIntoView()
     }
+    useEffect(() => {
+        const restore = () => {
+            pending.current = null
+            setView(readFilters(location.search))
+        }
+        window.addEventListener('popstate', restore)
+        if (location.hash === '#collection') {
+            document.getElementById('collection')?.scrollIntoView()
+            if (new URLSearchParams(location.search).has('search'))
+                document.getElementById('frame-search')?.focus({ preventScroll: true })
+        }
+        return () => window.removeEventListener('popstate', restore)
+    }, [])
+    const toggleCompare = useCallback(
+        (id: number) => {
+            setCompareIds((prev) => {
+                if (prev.includes(id)) return prev.filter((item) => item !== id)
+                if (prev.length >= 3) return [...prev.slice(1), id]
+                return [...prev, id]
+            })
+        },
+        [setCompareIds],
+    )
 
     const compareFrames = useMemo(
         () => compareIds.map((id) => frames.find((f) => f.id === id)).filter((f): f is Frame => Boolean(f)),
         [compareIds, frames],
     )
-
-    const kinds: ['all' | 'optical' | 'sun', string][] = [
-        ['all', copy.kindAll],
-        ['optical', copy.kindOptical],
-        ['sun', copy.kindSun],
-    ]
 
     return (
         <>
@@ -199,289 +118,57 @@ export default function Store({ frames }: { frames: Frame[] }) {
                         </div>
                     </div>
                 )}
-                <div className="collection-head">
-                    <div className="collection-head__title">
-                        <h2>
-                            {copy.collectionHeading}
-                            <span aria-hidden="true">.</span>
-                        </h2>
-                        <p className="muted measure">{shop.promotion || copy.collectionIntro}</p>
-                    </div>
-                    <div className="categories" role="group" aria-label="Frame category">
-                        {kinds.map(([key, label]) => (
-                            <button
-                                key={key}
-                                type="button"
-                                aria-pressed={kind === key}
-                                className={kind === key ? 'active' : ''}
-                                onClick={() => setKind(key)}
-                            >
-                                {label}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-
-                {shop.collections.length > 0 && (
-                    <div role="group" aria-label="Featured collections" className="gallery-options">
-                        {shop.collections.map((item) => (
-                            <button
-                                type="button"
-                                key={item}
-                                aria-pressed={item === collection}
-                                onClick={() => setCollection(item === collection ? '' : item)}
-                            >
-                                {item}
-                            </button>
-                        ))}
-                    </div>
-                )}
-                <div className="filters-bar">
-                    <div className="filter-search">
-                        <Search size={17} />
-                        <input
-                            id="frame-search"
-                            ref={searchInputRef}
-                            value={q}
-                            onChange={(e) => setQ(e.target.value)}
-                            placeholder={copy.searchPlaceholder}
-                            aria-label={copy.searchPlaceholder}
-                        />
-                        {q && (
-                            <button
-                                type="button"
-                                className="luma-icon-btn"
-                                aria-label="Clear search"
-                                onClick={() => {
-                                    setQ('')
-                                    searchInputRef.current?.focus()
-                                }}
-                            >
-                                <X size={16} />
-                            </button>
-                        )}
-                    </div>
-
-                    <button
-                        type="button"
-                        className="toggle-filters"
-                        aria-controls="facets"
-                        aria-expanded={filtersOpen}
-                        onClick={() => setFiltersOpen(!filtersOpen)}
-                    >
-                        <SlidersHorizontal size={17} /> Filters
-                    </button>
-                    <div id="facets" className={`filter-facets${filtersOpen ? ' open' : ''}`}>
-                        <select
-                            aria-label="Frame shape"
-                            value={shape}
-                            onChange={(e) => setShape(e.target.value)}
-                        >
-                            <option value="">All shapes</option>
-                            {silhouettes.map((s) => (
-                                <option value={s} key={s}>
-                                    {s.charAt(0).toUpperCase() + s.slice(1)}
-                                </option>
-                            ))}
-                        </select>
-
-                        <select
-                            aria-label="Frame material"
-                            value={material}
-                            onChange={(e) => setMaterial(e.target.value)}
-                        >
-                            <option value="">All materials</option>
-                            {materials.map((m) => (
-                                <option key={m} value={m}>
-                                    {m}
-                                </option>
-                            ))}
-                        </select>
-
-                        <select
-                            aria-label="Face width"
-                            value={width}
-                            onChange={(e) => setWidth(e.target.value)}
-                        >
-                            <option value="">All widths</option>
-                            <option value="narrow">Narrow fit</option>
-                            <option value="medium">Medium fit</option>
-                            <option value="wide">Wide fit</option>
-                        </select>
-
-                        <select
-                            aria-label="Price range in ETB"
-                            value={priceBand}
-                            onChange={(e) => setPriceBand(e.target.value as PriceBand)}
-                        >
-                            <option value="">All prices (ETB)</option>
-                            <option value="under-3000">Under ETB 3,000</option>
-                            <option value="3000-4000">ETB 3,000 – 4,000</option>
-                            <option value="over-4000">Over ETB 4,000</option>
-                        </select>
-
-                        <select
-                            aria-label="Sort frames"
-                            value={sort}
-                            onChange={(e) => setSort(e.target.value)}
-                        >
-                            <option value="">Featured</option>
-                            <option value="asc">Lowest price</option>
-                            <option value="desc">Highest price</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div className="collection-meta line">
-                    <span className="small muted tabular" aria-live="polite">
-                        {visible.length} {copy.resultsCount}
-                    </span>
-                    {hasActiveFilters && (
-                        <button type="button" className="filter-reset" onClick={resetFilters}>
-                            {copy.clearFilters}
-                        </button>
-                    )}
-                </div>
-
+                <CollectionControls
+                    index={index}
+                    filters={filters}
+                    count={groups.size}
+                    change={change}
+                    promotion={shop.promotion}
+                    delivery={shop.delivery_enabled}
+                    collections={shop.collections}
+                />
                 {visible.length > 0 ? (
-                    <div className="editorial-grid">
-                        {visible.map((frame) => {
-                            const fit = fitFor(frame)
-                            const inCompare = compareIds.includes(frame.id)
-                            const inBagQty = bagMap[frame.id] || 0
-                            return (
-                                <article key={frame.id} className="tile">
-                                    <div className="tile-art">
-                                        <Link
-                                            href={`/products/${frame.product.slug}?sku=${encodeURIComponent(frame.sku)}`}
-                                            className="tile-art__link"
-                                            aria-label={frame.name}
-                                        >
-                                            <Cover frame={frame} />
-                                        </Link>
-                                        <div className="tile-badges">
-                                            {frame.stock === 0 && <Badge tone="err">{copy.soldOut}</Badge>}
-                                            {frame.stock > 0 && frame.stock <= 3 && (
-                                                <Badge tone="warn">{copy.lowStock}</Badge>
-                                            )}
-                                        </div>
-                                        <div className="tile-quick-actions">
-                                            <button
-                                                type="button"
-                                                className="tile-action-btn"
-                                                onClick={() => setQuickFrame(frame)}
-                                                aria-label={`${copy.quickView} ${frame.name}`}
-                                            >
-                                                <Eye size={15} />
-                                                <span>{copy.quickView}</span>
-                                            </button>
-                                            <button
-                                                type="button"
-                                                className={`tile-action-btn ${inCompare ? 'is-selected' : ''}`}
-                                                onClick={() => toggleCompare(frame.id)}
-                                                aria-pressed={inCompare}
-                                                aria-label={`${copy.addToCompare} ${frame.name}`}
-                                            >
-                                                <Scale size={15} />
-                                                <span>
-                                                    {inCompare ? copy.removeFromCompare : copy.addToCompare}
-                                                </span>
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    <div className="tile-body">
-                                        <div className="tile-line">
-                                            <h3>
-                                                <Link
-                                                    href={`/products/${frame.product.slug}?sku=${encodeURIComponent(frame.sku)}`}
-                                                >
-                                                    {frame.name}
-                                                </Link>
-                                            </h3>
-                                            <Price amount={money(frame.price)} className="tile-price" />
-                                        </div>
-                                        <div className="tile-sub">
-                                            <span
-                                                className="swatch"
-                                                style={{ background: frame.color }}
-                                                aria-hidden="true"
-                                            />
-                                            <span>
-                                                {frame.finish} ·{' '}
-                                                {frame.product.category ||
-                                                    (frame.sun ? copy.kindSun : copy.kindOptical)}
-                                            </span>
-                                            <span className="tabular muted tile-fit">
-                                                {frame.fit} mm ({fit.faceWidth})
-                                            </span>
-                                        </div>
-                                        <div className="tile-foot">
-                                            <span className="small muted">{frame.material}</span>
-                                            {frame.stock > 0 && (
-                                                <button
-                                                    type="button"
-                                                    className="tile-reserve-link"
-                                                    disabled={
-                                                        busyIds[frame.id] ||
-                                                        inBagQty >= Math.min(frame.stock, 10)
-                                                    }
-                                                    onClick={() =>
-                                                        updateQuantity(frame.id, inBagQty + 1, true)
-                                                    }
-                                                >
-                                                    <ShoppingCart size={16} />
-                                                    <span>
-                                                        {inBagQty > 0
-                                                            ? `${inBagQty} ${copy.inBag}`
-                                                            : copy.reserveForPickup}
-                                                    </span>
-                                                </button>
-                                            )}
-                                        </div>
-                                    </div>
-                                </article>
-                            )
-                        })}
-                    </div>
+                    <CollectionGrid
+                        visible={visible}
+                        branch={deferred.branch}
+                        compact={!!deferred.q}
+                        chosen={chosen}
+                        select={select}
+                        setQuickFrame={setQuickFrame}
+                        toggleCompare={toggleCompare}
+                        compareIds={compareIds}
+                    />
                 ) : (
                     <div className="empty-panel">
                         <h3>{frames.length ? copy.noMatches : copy.noFramesYet}</h3>
                         {frames.length > 0 && (
-                            <Button variant="secondary" onClick={resetFilters}>
+                            <Button variant="secondary" onClick={() => change(emptyFilters)}>
                                 {copy.clearFilters}
                             </Button>
                         )}
                     </div>
                 )}
-            </section>
-
-            <section className="fit-band" id="fit" data-surface="ink">
-                <div className="wrap fit-grid">
-                    <div className="fit-copy">
-                        <span className="eyebrow row">
-                            <Ruler size={17} /> {copy.fitEyebrow}
+                {pages > 1 && (
+                    <nav aria-label="Collection pages" className="line collection-pages">
+                        <Button variant="secondary" disabled={current <= 1} onClick={() => move(current - 1)}>
+                            Previous
+                        </Button>
+                        <span aria-live="polite">
+                            Page {current} of {pages}
                         </span>
-                        <h2>{copy.fitHeading}</h2>
-                        <p className="measure">{copy.fitBody}</p>
-                    </div>
-                    <dl className="fit-metrics">
-                        {[
-                            ['51', copy.fitLens],
-                            ['19', copy.fitBridge],
-                            ['145', copy.fitTemple],
-                        ].map(([val, label]) => (
-                            <div key={label}>
-                                <dd className="tabular">{val}</dd>
-                                <dt>{label} (mm)</dt>
-                            </div>
-                        ))}
-                    </dl>
-                </div>
+                        <Button
+                            variant="secondary"
+                            disabled={current >= pages}
+                            onClick={() => move(current + 1)}
+                        >
+                            Next
+                        </Button>
+                    </nav>
+                )}
             </section>
 
             {compareFrames.length > 0 && (
-                <div className="compare-bar" data-surface="ink" role="region" aria-label={copy.compareBar}>
+                <div className="compare-bar" role="region" aria-label={copy.compareBar}>
                     <div className="wrap compare-bar__inner">
                         <div className="compare-bar__items">
                             <span className="eyebrow">
@@ -519,7 +206,7 @@ export default function Store({ frames }: { frames: Frame[] }) {
                 <Modal title={quickFrame.name} onClose={() => setQuickFrame(null)}>
                     <div className="quick-view">
                         <div className="quick-view__art">
-                            <Cover frame={quickFrame} />
+                            <FrameGallery key={quickFrame.id} frame={quickFrame} />
                         </div>
                         <div className="quick-view__meta">
                             <div className="line">
@@ -541,28 +228,26 @@ export default function Store({ frames }: { frames: Frame[] }) {
                                     <dt>Material</dt>
                                     <dd>{quickFrame.material}</dd>
                                 </div>
-                                <div>
-                                    <dt>Measurements</dt>
-                                    <dd className="tabular">{quickFrame.fit} mm</dd>
-                                </div>
+                                {!isAccessory(quickFrame) && quickFrame.fit && (
+                                    <div>
+                                        <dt>Measurements</dt>
+                                        <dd className="tabular">{quickFrame.fit} mm</dd>
+                                    </div>
+                                )}
                             </dl>
                             <div className="quick-view__actions">
-                                <Button
-                                    full
-                                    disabled={
-                                        !quickFrame.stock ||
-                                        (bagMap[quickFrame.id] || 0) >= Math.min(quickFrame.stock, 10)
-                                    }
-                                    onClick={() => {
-                                        updateQuantity(quickFrame.id, (bagMap[quickFrame.id] || 0) + 1, true)
-                                        setQuickFrame(null)
+                                <VariantOptions
+                                    frame={quickFrame}
+                                    variants={groups.get(quickFrame.product.id) || [quickFrame]}
+                                    branch={branch}
+                                    onSelect={(f) => {
+                                        select(f)
+                                        setQuickFrame(f)
                                     }}
-                                >
-                                    <ShoppingCart size={16} />
-                                    {quickFrame.stock ? copy.reserveForPickup : copy.soldOut}
-                                </Button>
+                                />
+                                <AddToBag frame={quickFrame} branch={branch} />
                                 <Link
-                                    href={`/frames/${quickFrame.id}`}
+                                    href={productHref(quickFrame, branch)}
                                     className="luma-btn luma-btn--secondary luma-btn--full"
                                 >
                                     View details &amp; sizing
@@ -591,7 +276,7 @@ export default function Store({ frames }: { frames: Frame[] }) {
                                                 <Cover frame={f} />
                                             </div>
                                             <Link
-                                                href={`/frames/${f.id}`}
+                                                href={productHref(f, branch)}
                                                 onClick={() => setCompareOpen(false)}
                                             >
                                                 {f.name}
@@ -624,14 +309,14 @@ export default function Store({ frames }: { frames: Frame[] }) {
                                     <th>Silhouette</th>
                                     {compareFrames.map((f) => (
                                         <td key={f.id} style={{ textTransform: 'capitalize' }}>
-                                            {f.product.silhouette}
+                                            {f.product.silhouette || '—'}
                                         </td>
                                     ))}
                                 </tr>
                                 <tr>
                                     <th>Material</th>
                                     {compareFrames.map((f) => (
-                                        <td key={f.id}>{f.material}</td>
+                                        <td key={f.id}>{f.material || '—'}</td>
                                     ))}
                                 </tr>
                                 <tr>
@@ -640,7 +325,9 @@ export default function Store({ frames }: { frames: Frame[] }) {
                                         const parsed = fitFor(f)
                                         return (
                                             <td key={f.id} className="tabular">
-                                                {f.fit} ({parsed.faceWidth})
+                                                {isAccessory(f) || !f.fit
+                                                    ? '—'
+                                                    : f.fit + ' (' + parsed.faceWidth + ')'}
                                             </td>
                                         )
                                     })}
@@ -649,7 +336,11 @@ export default function Store({ frames }: { frames: Frame[] }) {
                                     <th>Availability</th>
                                     {compareFrames.map((f) => (
                                         <td key={f.id}>
-                                            {f.stock > 0 ? `${f.stock} ready in store` : copy.soldOut}
+                                            {f.stock > 0
+                                                ? branch && !f.locations?.some((l) => String(l.id) === branch)
+                                                    ? 'Unavailable at this branch'
+                                                    : 'In stock'
+                                                : copy.soldOut}
                                         </td>
                                     ))}
                                 </tr>
@@ -661,3 +352,59 @@ export default function Store({ frames }: { frames: Frame[] }) {
         </>
     )
 }
+
+const CollectionGrid = memo(function CollectionGrid({
+    visible,
+    branch,
+    compact,
+    chosen,
+    select,
+    setQuickFrame,
+    toggleCompare,
+    compareIds,
+}: {
+    visible: [number, Frame[]][]
+    branch: string
+    compact: boolean
+    chosen: Record<number, number>
+    select: (f: Frame) => void
+    setQuickFrame: (f: Frame) => void
+    toggleCompare: (id: number) => void
+    compareIds: number[]
+}) {
+    return (
+        <div className="editorial-grid">
+            {visible.map(([id, variants]) => (
+                <ProductCard
+                    key={id}
+                    variants={variants}
+                    branch={branch}
+                    compact={compact}
+                    selectedId={chosen[id]}
+                    onSelect={select}
+                    actions={(frame) => (
+                        <div className="card-actions">
+                            <button
+                                type="button"
+                                onClick={() => setQuickFrame(frame)}
+                                aria-label={copy.quickView + ' ' + frame.name}
+                            >
+                                <Eye size={16} />
+                                {copy.quickView}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => toggleCompare(frame.id)}
+                                aria-pressed={compareIds.includes(frame.id)}
+                                aria-label={copy.addToCompare + ' ' + frame.name}
+                            >
+                                <Columns2 size={16} />
+                                {compareIds.includes(frame.id) ? copy.removeFromCompare : copy.addToCompare}
+                            </button>
+                        </div>
+                    )}
+                />
+            ))}
+        </div>
+    )
+})

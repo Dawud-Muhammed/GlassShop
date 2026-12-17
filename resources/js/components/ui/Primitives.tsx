@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { useLayoutEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -57,12 +57,14 @@ export function Modal({
     const titleId = useId()
     const dialogRef = useRef<HTMLDialogElement>(null)
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         const dialog = dialogRef.current
         if (!dialog) return
+        const trigger = document.activeElement
         if (!dialog.open) dialog.showModal()
         return () => {
             if (dialog.open) dialog.close()
+            if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true })
         }
     }, [])
 

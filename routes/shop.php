@@ -31,5 +31,6 @@ Route::middleware(['auth', 'staff'])->prefix('admin')->group(function () {
 Route::middleware(['auth', 'throttle:30,1,downloads-'])->controller(OrderController::class)->group(function () {
     Route::get('/orders/{order}/prescription', 'prescription')->name('orders.prescription');
     Route::get('/orders/{order}/files/{type}/{id}', 'file')->whereNumber('id');
+    Route::get('/orders/{order}/invoice', 'invoice');
     Route::get('/orders/{order}/receipts/{id}', 'receipt')->whereNumber('id');
 });

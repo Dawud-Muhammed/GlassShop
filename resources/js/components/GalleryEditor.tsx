@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowUp, ArrowDown, ImagePlus, Trash2 } from 'lucide-react'
 import type { Asset, ManagedVariant } from '../catalog'
 import { ModelView } from './FrameGallery'
+import { FormFeedback } from './ui/FormFeedback'
+import { useUnsavedChanges } from './ui/useUnsavedChanges'
 
 type Entry = Omit<Asset, 'id'> & { id?: number; file?: File }
 const accept = 'image/png,image/jpeg,image/webp,video/mp4,video/webm,.glb,.gltf'
@@ -12,18 +14,29 @@ function entry(file: File): Entry {
 }
 
 export function GalleryEditor({ frame, branch }: { frame: ManagedVariant; branch: number }) {
-    const local = useRef<string[]>([])
+    const local = useRef(new Set<string>())
     const [warning, setWarning] = useState('')
+    const savePath = '/admin/catalog/media/' + frame.id
     const form = useForm({
         media: frame.media as Entry[],
         previous: frame.media.map((m) => m.asset).join(',') || 'none',
         branch_id: branch,
     })
+    useUnsavedChanges(form.isDirty, savePath)
     useEffect(() => {
         const entries = local.current
         return () => entries.forEach((url) => URL.revokeObjectURL(url))
     }, [])
     const rows = form.data.media
+    useEffect(() => {
+        const used = new Set(rows.map((m) => m.asset))
+        for (const url of local.current) {
+            if (!used.has(url)) {
+                URL.revokeObjectURL(url)
+                local.current.delete(url)
+            }
+        }
+    }, [rows])
     function update(i: number, change: Partial<Entry>) {
         form.setData(
             'media',
@@ -36,8 +49,18 @@ export function GalleryEditor({ frame, branch }: { frame: ManagedVariant; branch
         form.setData('media', copy)
     }
     function add(files: FileList | null, index?: number) {
-        if (!files?.length) return
+        if (!files?.length || form.processing) return
         const additions = Array.from(files)
+        if (
+            additions.some(
+                (file) =>
+                    !file.size || (!accept.split(',').includes(file.type) && !/\.gl(tf|b)$/i.test(file.name)),
+            )
+        ) {
+            return setWarning(
+                'Select non-empty photos, videos or embedded 3D files in a supported format. Your previous selection is unchanged.',
+            )
+        }
         const bytes = rows.reduce((total, m, i) => total + (i === index ? 0 : m.file?.size || 0), 0)
         if (
             additions.some((f) => f.size > 20 * 1024 * 1024) ||
@@ -49,7 +72,7 @@ export function GalleryEditor({ frame, branch }: { frame: ManagedVariant; branch
             return setWarning('A gallery holds up to 16 views.')
         setWarning('')
         const added = additions.map(entry)
-        local.current.push(...added.map((e) => e.asset))
+        added.forEach((e) => local.current.add(e.asset))
         if (index === undefined) form.setData('media', [...rows, ...added])
         else
             update(index, {
@@ -64,7 +87,8 @@ export function GalleryEditor({ frame, branch }: { frame: ManagedVariant; branch
             className="panel stack"
             onSubmit={(event) => {
                 event.preventDefault()
-                form.post('/admin/catalog/media/' + frame.id, {
+                if (form.processing) return
+                form.post(savePath, {
                     preserveScroll: true,
                     preserveState: 'errors',
                 })
@@ -93,11 +117,14 @@ export function GalleryEditor({ frame, branch }: { frame: ManagedVariant; branch
                     }}
                 />
                 <span className="muted small">
-                    PNG, JPEG, WebP, MP4, WebM or self-contained GLB and glTF 2.0. Up to 20 MB each and 16
-                    views.
+                    PNG, JPEG, WebP, MP4, WebM or self-contained GLB and glTF 2.0. Up to 20 MB each, 48 MB per
+                    upload and 16 views. Photos can be up to 24 megapixels. Gallery files become public when
+                    the product is published.
                 </span>
             </label>
             {warning && <p role="alert">{warning}</p>}
+            {!rows.length && <p>No gallery views selected.</p>}
+            {form.isDirty && <p className="muted">Unsaved gallery changes for {frame.sku}.</p>}
             <div className="gallery-editor">
                 {rows.map((m, i) => {
                     const url = m.file ? m.asset : '/catalog-media/' + m.asset
@@ -113,6 +140,7 @@ export function GalleryEditor({ frame, branch }: { frame: ManagedVariant; branch
                             <label>
                                 Alternative text
                                 <input
+                                    name={'media[' + i + '][alt]'}
                                     required
                                     maxLength={160}
                                     value={m.alt}
@@ -122,6 +150,7 @@ export function GalleryEditor({ frame, branch }: { frame: ManagedVariant; branch
                             <label>
                                 View
                                 <select
+                                    name={'media[' + i + '][view]'}
                                     value={m.view}
                                     onChange={(e) => update(i, { view: e.target.value as Entry['view'] })}
                                 >
@@ -145,9 +174,13 @@ export function GalleryEditor({ frame, branch }: { frame: ManagedVariant; branch
                             <label>
                                 Replace
                                 <input
+                                    name={'media[' + i + '][file]'}
                                     type="file"
                                     accept={accept}
-                                    onChange={(e) => add(e.currentTarget.files, i)}
+                                    onChange={(e) => {
+                                        add(e.currentTarget.files, i)
+                                        e.currentTarget.value = ''
+                                    }}
                                 />
                             </label>
                             <div className="actions">
@@ -187,10 +220,12 @@ export function GalleryEditor({ frame, branch }: { frame: ManagedVariant; branch
                     )
                 })}
             </div>
-            {form.progress && (
-                <progress aria-label="Upload progress" max={100} value={form.progress.percentage} />
-            )}
-            {form.hasErrors && <p role="alert">{Object.values(form.errors).join(' ')}</p>}
+            <FormFeedback
+                busy={form.processing}
+                progress={form.progress?.percentage}
+                pending="Saving gallery…"
+                errors={form.errors}
+            />
             <div className="actions">
                 <button className="btn" disabled={form.processing || !form.isDirty}>
                     Save gallery

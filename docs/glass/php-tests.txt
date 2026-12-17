@@ -1,0 +1,120 @@
+waiting for server to start.... done
+server started
+Verified temporary PostgreSQL cluster, luma_test, private storage and array mail.
+
+   PASS  Tests\Feature\AccessTest
+  ✓ invitation is bound to email replaced on resend and single use       1.11s
+  ✓ expired cancelled and changed grants are rejected                    0.09s
+  ✓ seeders preserve customizations and assignments and restore owner k… 0.07s
+  ✓ privileges cannot leak across branches or through role edits         0.32s
+  ✓ revocation suspension and reactivation end existing sessions         0.53s
+  ✓ branch lifecycle default switching and role reassignment             0.12s
+  ✓ password recovery and session rotation                               0.34s
+  ✓ suspending an inviter stops mail and blocks activation even if it w… 0.12s
+  ✓ account wide powers and assigned roles cannot be used to evade dele… 0.16s
+  ✓ combined reporting only includes branches granting consolidated acc… 0.23s
+
+   PASS  Tests\Feature\AccountTest
+  ✓ guest can create an account mid checkout and cannot choose a privil… 0.20s
+  ✓ sign in returns to checkout and private orders are isolated          0.48s
+  ✓ owner setup creates a new login and never promotes an existing acco… 0.32s
+
+   PASS  Tests\Feature\AdminTest
+  ✓ desk guards and legacy promotion and stock bypasses are closed       0.27s
+  ✓ branch adjustments are idempotent and corrections linked             0.30s
+  ✓ transfer hold dispatch receipt shortage and replay                   0.52s
+  ✓ stopping pickup hides stock without losing physical counts           0.29s
+  ✓ cancelled authorized transfer releases exactly one hold              0.18s
+  ✓ reports and exports have identical filters totals and permission ch… 0.49s
+  ✓ inbox and mail recheck the recipient and branch at delivery          0.18s
+
+   PASS  Tests\Feature\BusinessSettingsTest
+  ✓ homepage defaults to two lines and preserves three line campaigns    0.10s
+  ✓ headline requires two nonempty lines and allows at most three        0.06s
+  ✓ seeded frames never open an unclaimed installation                   0.17s
+  ✓ financial policy requires grants in every active branch              0.09s
+  ✓ changing currency requires replacement delivery and lens charges     0.07s
+  ✓ only first activation starts a private resumable setup               0.19s
+  ✓ draft version conflicts private assets and restore without losing o… 0.31s
+  ✓ branch permissions inheritance and local dates                       0.19s
+  ✓ currency cutover requires explicit review current prices and costs   0.18s
+  ✓ settings accept valid country and money formats and guard input      0.08s
+  ✓ mail templates remain private and updates are idempotent             0.04s
+
+   PASS  Tests\Feature\CatalogTest
+  ✓ draft publication variants prices archive and permissions            0.19s
+  ✓ field choices and form validation prevent bad pricing and stock ove… 0.06s
+  ✓ media is optimized private until publish and requires embedded asse… 0.36s
+  ✓ accessories omit frame measurements and stale currency is rejected   0.07s
+  ✓ settings apply immediately and brand images are guarded              0.08s
+
+   PASS  Tests\Feature\DiscoveryTest
+  ✓ homepage serves the showroom or the published portrait in html and…  0.16s
+  ✓ server html and schema track public products and branch changes      0.28s
+  ✓ isolated drafts publication stale changes and sitemap preview        0.50s
+  ✓ permanent aliases resolve the current published product without red… 0.21s
+  ✓ pending setup is private and branch permissions control edits        0.31s
+  ✓ product groups preserve precise currency and pagination has stable…  0.20s
+  ✓ history is branch authorized and restore preserves current identifi… 0.25s
+
+   PASS  Tests\Feature\LegacyMigrationTest
+  ✓ rolling back the stock import leaves seeded openings alone           0.10s
+  ✓ rollback stops before discarding new payment details                 0.02s
+  ✓ open reservations and collected orders survive upgrade rollback and… 1.31s
+
+   PASS  Tests\Feature\MigrationHistoryTest
+  ✓ history alignment preserves batches and is safe to repeat            0.07s
+  ✓ mixed original and split names leave history untouched               0.04s
+
+   PASS  Tests\Feature\OrderWorkflowTest
+  ✓ quotes rejection resubmission expiry and single use delivery handov… 0.50s
+  ✓ paid cancellation stops handover partial and final refunds require…  0.48s
+  ✓ pickup return inspection preserves unavailable stock and prevents r… 0.41s
+  ✓ optical permissions and branch restrictions cover actions and docum… 0.35s
+  ✓ verified references are unique across branches and expiry is idempo… 0.32s
+  ✓ late transfer on expired order can only be refunded                  0.34s
+  ✓ cancelled order reconciles only previously offered accounts without… 0.32s
+  ✓ order write rechecks sessions and grants after waiting for access e… 0.16s
+  ✓ stock movement reports keep variant id and explicitly label current… 0.16s
+  ✓ unauthorized customer details do not leak via branch search or orde… 0.22s
+  ✓ private file cleanup only occurs on rollback                         0.10s
+  ✓ partial payment preserves hold until the entire balance is matched   0.33s
+  ✓ quote decline releases stock and retains the decision                0.19s
+  ✓ owner only methods and payment window are scoped to one branch       0.25s
+  ✓ region flows through checkout print email and reports with data set… 0.28s
+  ✓ region flows through checkout print email and reports with data set… 0.31s
+  ✓ region flows through checkout print email and reports with data set… 0.24s
+  ✓ original shop terms fees tax and destinations survive changes and r… 0.40s
+  ✓ interrupted upload and excess transfer pause expiry until reconcili… 0.74s
+  ✓ checkout rejects stale policies before stock reservation             0.21s
+  ✓ preferred branch supplies checkout terms and stale destinations sta… 0.22s
+  ✓ private documents and queues deny suspended single branch staff and… 0.46s
+
+   PASS  Tests\Feature\RegionTest
+  ✓ exact decimals rounding and regional contacts                        0.02s
+  ✓ branch business dates across daylight saving and distinct historica… 0.21s
+
+   PASS  Tests\Feature\ShopTest
+  ✓ catalog excludes archived frames and includes out of stock frames    0.14s
+  ✓ guest bag enforces absolute quantities and protects checkout         0.14s
+  ✓ checkout recomputes totals snapshots items and accepts a retry only… 0.17s
+  ✓ changed prices invalid tokens and archived items block checkout      0.15s
+  ✓ out of stock second item keeps first item available                  0.15s
+  ✓ stale second cancellation cannot return the same stock twice         0.30s
+  ✓ prescriptions are encrypted and visible only to the customer and ow… 0.23s
+  ✓ invalid attachments never reach private storage or create an order   0.15s
+
+   PASS  Tests\Feature\StorefrontTest
+  ✓ store bag partial visits skip the catalogue and keep live totals     0.14s
+  ✓ store reloads choices after rejection and remembers only confirmed…  0.13s
+  ✓ initial store markup prefers an in stock finish and retains the bra… 0.17s
+  ✓ product links expose only live options and public branch stock       0.16s
+  ✓ saved items survive sign in without becoming another shoppers items  0.25s
+  ✓ bag rejects stale price cross product swaps and retired variants     0.19s
+  ✓ verification is bound to address and account expires and cannot be…  0.13s
+  ✓ directory respects branch and account even when phone numbers match  0.28s
+  ✓ legacy preferences do not change interface or unicode names          0.13s
+
+  Tests:    89 passed (2902 assertions)
+  Duration: 22.54s
+

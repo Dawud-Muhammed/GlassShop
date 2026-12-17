@@ -1,0 +1,831 @@
+{
+  "builds": [
+    "3b0b93588c0defd49f20f0661cce1561bc19a641068094d3115801263a55cd40"
+  ],
+  "browser": "159.0.8154.6",
+  "profiles": [
+    1440,
+    390,
+    768
+  ],
+  "routes": [
+    {
+      "method": "GET|HEAD",
+      "uri": "/",
+      "middleware": [
+        "web"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/account",
+      "middleware": [
+        "web",
+        "auth"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/account/email/send",
+      "middleware": [
+        "web",
+        "auth",
+        "throttle:3,15,verification-send-"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/account/email/verify",
+      "middleware": [
+        "web",
+        "auth",
+        "throttle:6,15,verification-attempt-"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/account/{action}",
+      "middleware": [
+        "web",
+        "auth",
+        "throttle:12,1,profile-"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/admin",
+      "middleware": [
+        "web",
+        "auth",
+        "staff"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/admin/access",
+      "middleware": [
+        "web",
+        "auth",
+        "staff",
+        "throttle:90,1,team-"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/admin/access/branches/{id?}",
+      "middleware": [
+        "web",
+        "auth",
+        "staff",
+        "throttle:90,1,team-"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/admin/access/invitations",
+      "middleware": [
+        "web",
+        "auth",
+        "staff",
+        "throttle:90,1,team-",
+        "throttle:20,1,invitations-"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/admin/access/invitations/{id}/{action}",
+      "middleware": [
+        "web",
+        "auth",
+        "staff",
+        "throttle:90,1,team-",
+        "throttle:30,1,invitation-changes-"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/admin/access/roles/{id?}",
+      "middleware": [
+        "web",
+        "auth",
+        "staff",
+        "throttle:90,1,team-"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/admin/access/team/{user}/{action}",
+      "middleware": [
+        "web",
+        "auth",
+        "staff",
+        "throttle:90,1,team-"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/admin/activity",
+      "middleware": [
+        "web",
+        "auth",
+        "staff"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/admin/branding",
+      "middleware": [
+        "web",
+        "auth",
+        "staff",
+        "throttle:90,1,catalog-"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/admin/catalog",
+      "middleware": [
+        "web",
+        "auth",
+        "staff",
+        "throttle:90,1,catalog-"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/admin/catalog/fields",
+      "middleware": [
+        "web",
+        "auth",
+        "staff",
+        "throttle:90,1,catalog-"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/admin/catalog/media/{frame}",
+      "middleware": [
+        "web",
+        "auth",
+        "staff",
+        "throttle:90,1,catalog-"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/admin/catalog/preview/{frame}",
+      "middleware": [
+        "web",
+        "auth",
+        "staff",
+        "throttle:90,1,catalog-"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/admin/catalog/{product?}",
+      "middleware": [
+        "web",
+        "auth",
+        "staff",
+        "throttle:90,1,catalog-"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/admin/catalog/{product}/status",
+      "middleware": [
+        "web",
+        "auth",
+        "staff",
+        "throttle:90,1,catalog-"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/admin/customers",
+      "middleware": [
+        "web",
+        "auth",
+        "staff"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/admin/discovery",
+      "middleware": [
+        "web",
+        "auth",
+        "staff"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/admin/discovery",
+      "middleware": [
+        "web",
+        "auth",
+        "staff",
+        "throttle:40,1,discover-"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/admin/discovery/history",
+      "middleware": [
+        "web",
+        "auth",
+        "staff",
+        "throttle:20,1,seo-history-"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/admin/discovery/sitemap",
+      "middleware": [
+        "web",
+        "auth",
+        "staff"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/admin/inventory",
+      "middleware": [
+        "web",
+        "auth",
+        "staff"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/admin/inventory",
+      "middleware": [
+        "web",
+        "auth",
+        "staff",
+        "throttle:60,1,stock-"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/admin/orders",
+      "middleware": [
+        "web",
+        "auth",
+        "staff"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/admin/orders/{order}/{action}",
+      "middleware": [
+        "web",
+        "auth",
+        "staff",
+        "throttle:30,1,desk-actions-"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/admin/payments",
+      "middleware": [
+        "web",
+        "auth",
+        "staff"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/admin/payments",
+      "middleware": [
+        "web",
+        "auth",
+        "staff",
+        "throttle:20,1,destinations-"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/admin/reports",
+      "middleware": [
+        "web",
+        "auth",
+        "staff"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/admin/reports/export",
+      "middleware": [
+        "web",
+        "auth",
+        "staff",
+        "throttle:10,1,export-"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/admin/settings",
+      "middleware": [
+        "web",
+        "auth",
+        "staff",
+        "throttle:90,1,catalog-"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/admin/settings/content",
+      "middleware": [
+        "web",
+        "auth",
+        "staff",
+        "throttle:90,1,catalog-"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/admin/settings/images/{type}/{hash}",
+      "middleware": [
+        "web",
+        "auth",
+        "staff",
+        "throttle:90,1,settings-"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/admin/settings/revision",
+      "middleware": [
+        "web",
+        "auth",
+        "staff",
+        "throttle:90,1,settings-"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/admin/settings/setup",
+      "middleware": [
+        "web",
+        "auth",
+        "staff",
+        "throttle:90,1,settings-"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/admin/suppliers",
+      "middleware": [
+        "web",
+        "auth",
+        "staff",
+        "throttle:60,1,stock-"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/admin/switch",
+      "middleware": [
+        "web",
+        "auth",
+        "staff",
+        "throttle:90,1,team-"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/admin/transfers",
+      "middleware": [
+        "web",
+        "auth",
+        "staff",
+        "throttle:60,1,stock-"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/admin/transfers/{id}",
+      "middleware": [
+        "web",
+        "auth",
+        "staff",
+        "throttle:60,1,stock-"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/bag",
+      "middleware": [
+        "web"
+      ]
+    },
+    {
+      "method": "PUT",
+      "uri": "/bag-branch",
+      "middleware": [
+        "web"
+      ]
+    },
+    {
+      "method": "PUT",
+      "uri": "/bag/{frame}",
+      "middleware": [
+        "web"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/branches/{branch}",
+      "middleware": [
+        "web"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/catalog-media/{asset}",
+      "middleware": [
+        "web"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/checkout",
+      "middleware": [
+        "web",
+        "auth",
+        "customer"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/collections/{slug}",
+      "middleware": [
+        "web"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/forgot-password",
+      "middleware": [
+        "web",
+        "guest"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/forgot-password",
+      "middleware": [
+        "web",
+        "guest",
+        "throttle:5,1,forgot-"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/frames/{frame}",
+      "middleware": [
+        "web"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/login",
+      "middleware": [
+        "web",
+        "guest"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/login",
+      "middleware": [
+        "web",
+        "guest",
+        "throttle:10,1,login-"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/logout",
+      "middleware": [
+        "web",
+        "auth"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/notifications",
+      "middleware": [
+        "web",
+        "auth"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/notifications/read",
+      "middleware": [
+        "web",
+        "auth",
+        "throttle:60,1,inbox-"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/orders",
+      "middleware": [
+        "web",
+        "auth",
+        "customer",
+        "throttle:20,1,checkout-"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/orders",
+      "middleware": [
+        "web",
+        "auth",
+        "customer"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/orders/{order}/files/{type}/{id}",
+      "middleware": [
+        "web",
+        "auth",
+        "throttle:30,1,downloads-"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/orders/{order}/invoice",
+      "middleware": [
+        "web",
+        "auth",
+        "throttle:30,1,downloads-"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/orders/{order}/prescription",
+      "middleware": [
+        "web",
+        "auth",
+        "throttle:30,1,downloads-"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/orders/{order}/receipts/{id}",
+      "middleware": [
+        "web",
+        "auth",
+        "throttle:30,1,downloads-"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/orders/{order}/{action}",
+      "middleware": [
+        "web",
+        "auth",
+        "customer",
+        "throttle:30,1,shop-actions-"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/products/{product:slug}",
+      "middleware": [
+        "web"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/register",
+      "middleware": [
+        "web",
+        "guest"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/register",
+      "middleware": [
+        "web",
+        "guest",
+        "throttle:5,1,register-"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/reset-password",
+      "middleware": [
+        "web",
+        "guest"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/reset-password",
+      "middleware": [
+        "web",
+        "guest",
+        "throttle:10,1,reset-"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/robots.txt",
+      "middleware": [
+        "web"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/saved",
+      "middleware": [
+        "web"
+      ]
+    },
+    {
+      "method": "PUT",
+      "uri": "/saved/{frame}",
+      "middleware": [
+        "web",
+        "throttle:90,1,saved-"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/shop-hero/{hash}",
+      "middleware": [
+        "web"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/shop-history/logo/{hash}",
+      "middleware": [
+        "web",
+        "auth"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/shop-icon/{hash}",
+      "middleware": []
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/shop-logo/{hash}",
+      "middleware": []
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/sitemap.xml",
+      "middleware": [
+        "web"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/staff/activate",
+      "middleware": [
+        "web",
+        "guest"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/staff/activate",
+      "middleware": [
+        "web",
+        "guest",
+        "throttle:10,1,activation-"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/staff/login",
+      "middleware": [
+        "web",
+        "guest"
+      ]
+    },
+    {
+      "method": "POST",
+      "uri": "/staff/login",
+      "middleware": [
+        "web",
+        "guest",
+        "throttle:10,1,staff-login-"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/up",
+      "middleware": []
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/{legacy}",
+      "middleware": [
+        "web"
+      ]
+    },
+    {
+      "method": "GET|HEAD",
+      "uri": "/{section}",
+      "middleware": [
+        "web"
+      ]
+    }
+  ],
+  "rows": [
+    {
+      "id": "queue",
+      "role": "owner",
+      "width": 1440,
+      "image": "queue-1440.jpg",
+      "focus": null,
+      "height": 5201,
+      "overflow": 0,
+      "broken": 0,
+      "ttfb": 317,
+      "dom": 747
+    },
+    {
+      "id": "inventory",
+      "role": "owner",
+      "width": 1440,
+      "image": "inventory-1440.jpg",
+      "focus": null,
+      "height": 2994,
+      "overflow": 0,
+      "broken": 0,
+      "ttfb": 46,
+      "dom": 119
+    },
+    {
+      "id": "orders-report",
+      "role": "owner",
+      "width": 1440,
+      "image": "orders-report-1440.jpg",
+      "focus": null,
+      "height": 2273,
+      "overflow": 0,
+      "broken": 0,
+      "ttfb": 44,
+      "dom": 154
+    },
+    {
+      "id": "queue",
+      "role": "owner",
+      "width": 390,
+      "image": "queue-390.jpg",
+      "focus": null,
+      "height": 7615,
+      "overflow": 0,
+      "broken": 0,
+      "ttfb": 83,
+      "dom": 733
+    },
+    {
+      "id": "inventory",
+      "role": "owner",
+      "width": 390,
+      "image": "inventory-390.jpg",
+      "focus": null,
+      "height": 4358,
+      "overflow": 0,
+      "broken": 0,
+      "ttfb": 84,
+      "dom": 713
+    },
+    {
+      "id": "orders-report",
+      "role": "owner",
+      "width": 390,
+      "image": "orders-report-390.jpg",
+      "focus": null,
+      "height": 3758,
+      "overflow": 0,
+      "broken": 0,
+      "ttfb": 83,
+      "dom": 741
+    }
+  ],
+  "checks": [
+    "Saved private draft round trip, review, pagination, branches and filters at 1440 pass 1",
+    "Saved private draft round trip, review, pagination, branches and filters at 1440 pass 2",
+    "Saved private draft round trip, review, pagination, branches and filters at 1440 pass 3",
+    "Saved private draft round trip, review, pagination, branches and filters at 390 pass 1",
+    "Saved private draft round trip, review, pagination, branches and filters at 390 pass 2",
+    "Saved private draft round trip, review, pagination, branches and filters at 390 pass 3"
+  ],
+  "failures": []
+}

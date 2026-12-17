@@ -2,16 +2,16 @@
 
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CatalogMediaController;
+use App\Http\Controllers\PublicPageController;
 use App\Http\Controllers\ShopSettingsController;
 use App\Http\Controllers\StoreController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/shop-icon/{hash}', [StoreController::class, 'icon'])->where('hash', '[0-9a-f]{64}')->withoutMiddleware('web');
 Route::get('/catalog-media/{asset}', [CatalogMediaController::class, 'show'])->whereUuid('asset');
-Route::get('/products/{product:slug}', [StoreController::class, 'listing'])->name('catalog.product');
-foreach (['about', 'contact', 'policies'] as $page) {
-    Route::inertia('/'.$page, 'Information', ['section' => $page]);
-}
+Route::get('/products/{product:slug}', [StoreController::class, 'listing'])->name('catalog.product')
+    ->missing(fn (Request $request) => app(PublicPageController::class)->redirect($request));
 
 Route::middleware(['auth', 'staff', 'throttle:90,1,catalog-'])->prefix('admin')->group(function () {
     Route::get('catalog', [CatalogController::class, 'index']);

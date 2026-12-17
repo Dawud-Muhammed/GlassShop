@@ -12,20 +12,21 @@ use Illuminate\Validation\ValidationException;
 class OrderWorkflow
 {
     public const STAFF = [
+        'document_note' => 'payments.manage',
         'accept' => 'orders.accept', 'reject' => 'orders.reject', 'quote' => 'orders.quote',
         'approve_cancel' => 'orders.cancel', 'deny_cancel' => 'orders.cancel',
-        'late_payment' => 'payments.verify', 'review_payment' => 'payments.verify', 'verify_payment' => 'payments.verify', 'reject_payment' => 'payments.reject',
+        'resolve_transfer' => 'payments.verify', 'late_payment' => 'payments.verify', 'review_payment' => 'payments.verify', 'verify_payment' => 'payments.verify', 'reject_payment' => 'payments.reject',
         'prepare' => 'orders.prepare', 'mark_ready' => 'orders.mark_ready', 'complete' => 'orders.complete',
         'review_prescription' => 'prescriptions.review',
         'approve_refund' => 'refunds.review', 'reject_refund' => 'refunds.review', 'send_refund' => 'refunds.review',
         'verify_refund' => 'refunds.verify', 'receive_return' => 'orders.return',
     ];
 
-    public const CUSTOMER = ['agree', 'correction', 'decline', 'pay', 'request_cancel', 'request_refund', 'upload_prescription'];
+    public const CUSTOMER = ['agree', 'correction', 'decline', 'pay', 'report_transfer', 'request_cancel', 'request_refund', 'upload_prescription'];
 
-    public const REASONS = ['reject', 'correction', 'decline', 'request_cancel', 'approve_cancel', 'deny_cancel', 'request_refund', 'approve_refund', 'reject_refund', 'reject_payment'];
+    public const REASONS = ['document_note', 'reject', 'correction', 'decline', 'request_cancel', 'approve_cancel', 'deny_cancel', 'request_refund', 'approve_refund', 'reject_refund', 'reject_payment', 'resolve_transfer'];
 
-    public static function actions(Order $o, ?string $payment, ?string $refund): array
+    public static function actions(Order $o, ?string $payment, ?string $refund, bool $issue = false): array
     {
         $actions = [];
         $open = in_array($o->status, Order::OPEN, true);
@@ -34,6 +35,10 @@ class OrderWorkflow
         }
         if ($payment === 'review') {
             array_push($actions, 'verify_payment', 'reject_payment');
+        }
+        if ($issue) {
+            // Retries attach the original receipt. Never request more money during an inquiry.
+            return ['resolve_transfer', 'pay', 'late_payment'];
         }
         if ($o->cancel_pending) {
             return in_array($payment, ['submitted', 'review']) ? $actions : ['approve_cancel', 'deny_cancel'];
@@ -62,6 +67,7 @@ class OrderWorkflow
             case 'accepted':
                 if (! in_array($payment, ['submitted', 'review']) && $cleared) {
                     $actions[] = 'pay';
+                    $actions[] = 'report_transfer';
                 }
                 break;
             case 'confirmed': if ($cleared) {
@@ -73,17 +79,18 @@ class OrderWorkflow
             case 'ready': $actions[] = 'complete';
                 break;
             case 'expired':
+            case 'cancelled':
                 // Funds received after release are eligible only for a refund.
                 // A late transfer must never recreate stock or enable handover.
                 if (in_array($payment, ['submitted', 'review'])) {
                     break;
                 }
-                if ($o->paid === 0) {
+                if ($o->paid < $o->total && ! empty($o->terms['offered_methods'])
+                    && ! in_array($refund, ['requested', 'approved', 'submitted'], true)) {
                     $actions[] = 'late_payment';
                 }
                 // fall through
             case 'completed':
-            case 'cancelled':
                 if ($o->status === 'completed') {
                     $actions[] = 'receive_return';
                 }
@@ -105,6 +112,9 @@ class OrderWorkflow
         if ($open) {
             $actions[] = 'request_cancel';
         }
+        if ($o->paid || in_array($o->status, ['accepted', 'confirmed', 'preparing', 'ready', 'completed'])) {
+            $actions[] = 'document_note';
+        }
 
         return $actions;
     }
@@ -112,9 +122,10 @@ class OrderWorkflow
     public static function description(string $action): string
     {
         return match ($action) {
+            'document_note' => 'Document correction recorded',
             'requested' => 'Order received','accept' => 'Order accepted','reject' => 'Order rejected','quote' => 'Revised quote sent',
             'agree' => 'Quote accepted','decline' => 'Quote declined','correction' => 'Quote correction requested',
-            'late_payment' => 'Late transfer reported for refund only','pay' => 'Payment proof submitted','review_payment' => 'Payment under review','verify_payment' => 'Payment verified','reject_payment' => 'Proof rejected',
+            'report_transfer' => 'Transfer reported without evidence', 'resolve_transfer' => 'Transfer inquiry resolved', 'late_payment' => 'Transfer recorded for reconciliation','pay' => 'Payment proof submitted','review_payment' => 'Payment under review','verify_payment' => 'Payment verified','reject_payment' => 'Proof rejected',
             'request_cancel' => 'Cancellation requested','approve_cancel' => 'Cancellation approved','deny_cancel' => 'Cancellation declined',
             'review_prescription' => 'Optical review updated','upload_prescription' => 'Correction submitted',
             'prepare' => 'Preparation started','mark_ready' => 'Ready for collection','complete' => 'Handover recorded',
@@ -139,11 +150,11 @@ class OrderWorkflow
             Activity::notify($o->user_id, $message, '/orders?q='.$o->number);
         }
         $permission = match ($action) {
-            'late_payment','pay','review_payment' => 'payments.verify','request_refund' => 'refunds.review','send_refund' => 'refunds.verify',
+            'report_transfer','late_payment','pay','review_payment' => 'payments.verify','request_refund' => 'refunds.review','send_refund' => 'refunds.verify',
             'request_cancel' => 'orders.cancel','upload_prescription' => 'prescriptions.review',
             'requested' => $o->has_prescription ? 'prescriptions.review' : 'orders.accept',
             'verify_payment' => $o->cancel_pending ? 'orders.cancel' : ($o->status === 'confirmed' ? 'orders.prepare' : 'payments.view'),
-            'reject_payment' => 'payments.view','reject_refund','approve_refund','verify_refund' => 'refunds.view',
+            'document_note', 'resolve_transfer', 'reject_payment' => 'payments.view','reject_refund','approve_refund','verify_refund' => 'refunds.view',
             'mark_ready' => 'orders.complete','prepare' => 'orders.mark_ready',
             default => 'orders.view',
         };
@@ -155,12 +166,16 @@ class OrderWorkflow
         $r->validate(['revision' => 'required|integer']);
         $payment = DB::table('payments')->where('order_id', $o->id)->latest('id')->value('status');
         $refund = DB::table('refunds')->where('order_id', $o->id)->latest('id')->value('status');
-        if ($o->revision !== $r->integer('revision') || ! in_array($action, self::actions($o, $payment, $refund), true)) {
+        if ($o->revision !== $r->integer('revision') || ! in_array($action, self::actions($o, $payment, $refund, OrderFinance::transferReported($o)), true)) {
             throw ValidationException::withMessages(['status' => 'The order has changed. Refresh to see the next action.']);
         }
         $before = $o->only(['status', 'paid', 'refunded', 'total', 'cancel_pending']);
         $reason = in_array($action, self::REASONS) ? $r->validate(['reason' => 'required|string|max:500'])['reason'] : null;
         switch ($action) {
+            case 'document_note':
+                // An attributed, dated event is an addendum. It never rewrites the document or the ledger.
+                abort_unless($r->user()->role === 'owner', 403);
+                break;
             case 'accept':
                 self::accept($o);
                 break;
@@ -171,10 +186,10 @@ class OrderWorkflow
                     'charges.*.amount' => 'required|integer|between:-99999999,99999999',
                 ]);
                 $charges = collect($r->charges)->map(fn ($c) => ['label' => $c['label'], 'amount' => (int) $c['amount']])->all();
-                $total = $o->items->sum(fn ($i) => $i->quantity * $i->price) + array_sum(array_column($charges, 'amount'));
-                if ($total < 1) {
-                    throw ValidationException::withMessages(['charges' => 'The final amount must be positive.']);
-                }
+                ['total' => $total, 'charges' => $charges] = OrderPricing::quote(
+                    $o->items->sum(fn ($i) => $i->quantity * $i->price),
+                    $o->terms, $o->terms['lens'] ?? null, $o->fulfillment === 'delivery', $charges,
+                );
                 DB::table('order_quotes')->insert([
                     'order_id' => $o->id, 'charges' => json_encode($charges), 'total' => $total,
                     'status' => 'pending', 'actor_id' => $r->user()->id, 'created_at' => now(),
@@ -209,6 +224,13 @@ class OrderWorkflow
                 if ($o->status === 'accepted') {
                     OrderFinance::due($o);
                 }
+                break;
+            case 'report_transfer':
+                $o->expires_at = null;
+                break;
+            case 'resolve_transfer':
+                $r->validate(['resolved' => 'accepted']);
+                OrderFinance::due($o);
                 break;
             case 'late_payment':
             case 'pay':
@@ -296,7 +318,10 @@ class OrderWorkflow
     private static function accept(Order $o): void
     {
         $o->status = 'accepted';
-        if (DB::table('payment_methods')->where(['branch_id' => $o->branch_id, 'active' => true])->exists()) {
+        // Methods are immutable. Preserve references to every offered destination even after deactivation.
+        $ids = DB::table('payment_methods')->where(['branch_id' => $o->branch_id, 'active' => true])->pluck('id')->all();
+        $o->terms = $o->terms + ['offered_methods' => $ids];
+        if ($ids) {
             OrderFinance::due($o);
         }
     }
@@ -315,14 +340,14 @@ class OrderWorkflow
     {
         DB::transaction(function () use ($id) {
             $o = Order::whereKey($id)->lockForUpdate()->firstOrFail();
-            if ($o->status !== 'accepted' || ! $o->expires_at?->isPast() || $o->paid || $o->cancel_pending ||
+            if ($o->status !== 'accepted' || ! $o->expires_at?->isPast() || OrderFinance::transferReported($o) || $o->paid || $o->cancel_pending ||
                 in_array($o->rx_status, ['submitted', 'correction', 'fitting']) ||
                 DB::table('payments')->where('order_id', $id)->whereIn('status', ['submitted', 'review'])->exists() ||
                 ! DB::table('payment_methods')->where(['branch_id' => $o->branch_id, 'active' => true])->exists()) {
                 return;
             }
-            self::release($o,'expired');
-            self::record($o,'expired',['status' => 'accepted'],'Payment window ended');
+            self::release($o, 'expired');
+            self::record($o, 'expired', ['status' => 'accepted'], 'Payment window ended');
         });
     }
 }

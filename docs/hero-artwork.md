@@ -1,0 +1,34 @@
+# Frames for every mood
+
+The reference package contained the full-page design without a standalone white campaign photograph. The built-in image generation tool adapted the approved [desktop](glass/previous/showroom.webp) and [phone](glass/previous/showroom-mobile.webp) photographs into two white studio compositions. These are new adaptations, so poses, frame finishes and lighting differ slightly from the reference. No text or interface pixels from the screenshot are served. Each layout shows one continuous studio scene. HTML supplies the shop name, headline, navigation and shopping link. The browser requests the matching image at page load. The navigation, photo, collection and footer share a centered column up to 1,320 pixels wide. The image sets its own height so the whole composition stays visible.
+
+| Composition | File | Dimensions | Display |
+| --- | --- | --- | --- |
+| Wide | [public/hero/showroom.webp](../public/hero/showroom.webp) | 1672 × 941 | At least 520 px wide with a width-to-height ratio above 0.55 |
+| Tall | [public/hero/showroom-mobile.webp](../public/hero/showroom-mobile.webp) | 941 × 1672 | Under 520 px wide or a width-to-height ratio of 0.55 or less |
+
+See the storefront in Chromium on [desktop](glass/home-enhanced.png), [tablet](glass/home-768.png) and [phone](glass/home-390.png).
+
+Business settings accepts two or three headline lines. Published copy takes precedence over the default. A published portrait uses the existing layered portrait layout. Clearing that portrait restores the showroom scene.
+
+## White studio adaptations
+
+The desktop file is 165,990 bytes. The mobile file is 118,290 bytes. The original approved blue compositions remain in the project’s local evidence folder.
+
+### Desktop
+
+> Edit the attached clean GlassShop studio photo. Change ONLY the cobalt background and blue counter into an all-white optical studio cyclorama with seamless PURE WHITE #FFFFFF edges and glossy white reflective counter. Keep the man's vivid ultramarine cobalt sweater unchanged. Preserve both exact adult Ethiopian people, their faces, smiles, gaze, glasses, clothing, detail of hands and composition, their precise poses, the clear acrylic display blocks and three pairs of glasses. Natural photographic high key studio lighting, delicate neutral shadows and cool silver refractions through the transparent acrylic and realistic subtle reflections. Landscape 16:9. Keep the wide blue space between faces and above the three frames empty and turn it pure white. Do not zoom in or crop heads. Preserve room for live interface overlays later. The counter should softly fade to pure white at the bottom edge with no visible lip. No tint or grey shadows on the background, no text, letters, graphics, lines, logo, icons or interface objects, no additional objects. Full bleed luxury eyewear campaign photograph only.
+
+### Mobile
+
+> Edit the attached clean GlassShop studio photo. Change ONLY the cobalt background and blue counter into an all-white optical studio cyclorama with seamless PURE WHITE #FFFFFF edges and glossy white reflective counter. Keep the man's vivid ultramarine cobalt sweater unchanged. Preserve both exact adult Ethiopian people, their faces, smiles, gaze, glasses, clothing, detail of hands and composition, their precise poses, the clear acrylic display blocks and three pairs of glasses. Natural photographic high key studio lighting, delicate neutral shadows and cool silver refractions through the transparent acrylic and realistic subtle reflections. Portrait 9:16. Keep the entire empty upper 40% of this portrait as uninterrupted pure white studio negative space. Both heads still at 40% from top, and their hands and all three pairs of glasses must fit fully. Keep the two people and products in the lower 60%. The counter should softly fade to pure white at the bottom edge with no visible lip. No tint or grey shadows on the background, no text, letters, graphics, lines, logo, icons or interface objects, no additional objects. Full bleed luxury eyewear campaign photograph only.
+
+## Previous campaign
+
+### Wide image prompt
+
+> Edit the provided image to deliver the clean full-bleed photographic background plate for this exact website hero. The only change is removing all graphic overlays: erase the white logo and GlassShop name at upper left, the three white navigation icons at upper right, the two-line central white text with its red period, and the entire central red button including arrow and text. Fill those pixels with the continuous natural blue background behind them, seamless and photographic. Zero words, typography, symbols, buttons or UI anywhere. Extremely important: keep the original WIDE 16:9 frame, the full image edges, the camera position and the exact composition. Keep all details of the two adults, hands, sleeves, glasses, hairstyles, faces, their precise poses, glass blocks and the curved counter with lighting, reflections and vivid royal blue background exactly as in the original. Preserve the blue gap between faces. Do not move, crop, zoom or add elements. The approved scene must be identical to the reference other than erased text, graphics and buttons.
+
+### Tall image prompt
+
+> Create a vertical 9:16 portrait background plate for the MOBILE version of this exact approved GlassShop photographic campaign, by reframing and extending the blue studio above it. FULL BLEED PHOTO ONLY. Remove every word, logo, symbol, navigation icon and red button. No graphic overlays or typography whatsoever. Preserve these exact two adults, same faces, hair, skin color, clothing and eyewear. Both lean together above the same curved glossy cobalt counter, he in blue knit sweater on left in fine round metal glasses reaching to touch the navy round glasses, she in white blazer and sunglasses smiling on right, forearm on the counter. All three pairs of glasses and their clear stepped crystal blocks arranged BETWEEN their hands on the counter, crisp realistic shadows and reflections. A single high-end, unified studio photo. For the tall mobile layout, position the entire visible scene with the people and products in the LOWER 58% of the image with their heads almost touching the left and right edges, their faces and the display all fully visible within width. The top of their hair starts at 43% from the top of the picture. The entire TOP 42% MUST be deep royal cobalt negative space reserved for later UI, uninterrupted beautiful rich deep blue smooth photo studio backdrop, subtle light from top left like the reference. No people, objects, logos, highlights or props in this top empty space. The glasses display occupies the lower quarter and the counter continues off the bottom. Portrait image, no side borders, no divisions or collage. Identity match, true glass details and original rich electric blue palette and natural skin tones.

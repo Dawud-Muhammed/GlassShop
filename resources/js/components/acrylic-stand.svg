@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640" fill="none">
+  <defs>
+    <linearGradient id="top" x1=".19" x2=".26" y1="0" y2="1">
+      <stop stop-color="#dbe6fa"/>
+      <stop offset=".19" stop-color="#f8fbff"/>
+      <stop offset=".49" stop-color="#eff4fd"/>
+      <stop offset=".76" stop-color="#c7d7f3"/>
+      <stop offset=".84" stop-color="#fff"/>
+      <stop offset="1" stop-color="#f4f9ff"/>
+    </linearGradient>
+    <linearGradient id="rim">
+      <stop stop-color="#a7bfdc"/>
+      <stop offset=".012" stop-color="#6483b5"/>
+      <stop offset=".024" stop-color="#eff7ff"/>
+      <stop offset=".041" stop-color="#b5c8ea"/>
+      <stop offset=".08" stop-color="#fff"/>
+      <stop offset=".19" stop-color="#a5bce3"/>
+      <stop offset=".25" stop-color="#f6fcff"/>
+      <stop offset=".34" stop-color="#c5d5ec"/>
+      <stop offset=".47" stop-color="#fff"/>
+      <stop offset=".52" stop-color="#94aeda"/>
+      <stop offset=".63" stop-color="#f5fbff"/>
+      <stop offset=".78" stop-color="#d5e1f6"/>
+      <stop offset=".85" stop-color="#fff"/>
+      <stop offset=".93" stop-color="#aabde0"/>
+      <stop offset=".978" stop-color="#5678ac"/>
+      <stop offset="1" stop-color="#d7e4fb"/>
+    </linearGradient>
+    <linearGradient id="edge">
+      <stop stop-color="#9fbadb"/>
+      <stop offset=".05" stop-color="#e0ebff"/>
+      <stop offset=".22" stop-color="#fff"/>
+      <stop offset=".64" stop-color="#f4f7fd"/>
+      <stop offset=".7" stop-color="#b3c6e4"/>
+      <stop offset=".8" stop-color="#fff"/>
+      <stop offset=".94" stop-color="#e2ebfb"/>
+      <stop offset="1" stop-color="#6d84ad"/>
+    </linearGradient>
+    <linearGradient id="base" x1="0" x2="0" y1="0" y2="1">
+      <stop stop-color="#85a3d0"/>
+      <stop offset=".034" stop-color="#fff"/>
+      <stop offset=".1" stop-color="#b0c1df"/>
+      <stop offset=".28" stop-color="#ffffff" stop-opacity=".11"/>
+      <stop offset=".68" stop-color="#cedaf8" stop-opacity=".35"/>
+      <stop offset=".84" stop-color="#fff" stop-opacity=".9"/>
+      <stop offset=".93" stop-color="#617fbb"/>
+      <stop offset=".97" stop-color="#d4e6ff"/>
+      <stop offset="1" stop-color="#728bb9"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1=".2" x2="1" y2=".8">
+      <stop stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".31" stop-color="#fff" stop-opacity=".42"/>
+      <stop offset=".48" stop-color="#fff" stop-opacity="1"/>
+      <stop offset=".54" stop-color="#fff" stop-opacity=".92"/>
+      <stop offset=".85" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="contact">
+      <stop stop-color="#283c79" stop-opacity=".65"/>
+      <stop offset=".7" stop-color="#6885bd" stop-opacity=".23"/>
+      <stop offset="1" stop-color="#8097c5" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="light">
+      <stop stop-color="#fff"/>
+      <stop offset=".47" stop-color="#fff" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="spill" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#d0dff7"/>
+      <stop offset=".52" stop-color="#eff5ff" stop-opacity=".68"/>
+      <stop offset="1" stop-color="#fefeff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- A 1,010-wide rectangular block seen from above and left. -->
+  <g transform="matrix(1 -.103 0 1 168 514)">
+    <ellipse cx="492" cy="79" rx="540" ry="54" fill="url(#contact)" opacity=".72"/>
+    <ellipse cx="492" cy="88" rx="524" ry="24" fill="url(#contact)" opacity=".65"/>
+    <path d="M0 87h1008v39H0z" fill="url(#spill)" opacity=".6"/>
+    <path d="M0 0l-144-119H875L1008 0z" fill="url(#top)" stroke="#a3b4cf" stroke-width="2"/>
+    <path d="M7-5l-137-109H871L995-5z" stroke="#fff" stroke-width="5"/>
+    <path d="M-128-109H872l119 105H0z" fill="url(#rim)" opacity=".55"/>
+    <path d="M-142-115L0-2h227L78-116zm471 2L486-4h192L552-114zM726-114L874-4h62L781-114z" fill="url(#beam)"/>
+    <path d="M-134-109l26 49 77 36L-8-7H984L861-109l12 34-63 59H63L-80-81z" fill="#fff" opacity=".58"/>
+    <path d="M-126-58L22-5h958L876-92M-98-77L-16-6h972" stroke="#7e98b4" stroke-width="4" opacity=".26"/>
+    <path d="M-7-3H1000M-142-118H875" stroke="#fff" stroke-width="4"/>
+    <path d="M-144-119l144 119V87L-144-34z" fill="url(#edge)" stroke="#92a6bf" stroke-width="2.5"/>
+    <path d="M-141-115L-135-39-8 70-134-65z" fill="#58769c" opacity=".62"/>
+    <path d="M-134-106L-106-64-32-7-5 26-13-9zM-124-38l90 38-18 19z" fill="#fff"/>
+    <path d="M-140-52l129 117V4l-8-5-11 10-33-51-46-14z" fill="#6683b1" opacity=".3"/>
+    <path d="M-142-116L-2 2v77L-140-37z" stroke="#fff" stroke-width="3"/>
+    <rect width="1008" height="87" rx="3" fill="url(#rim)" stroke="#758dbc" stroke-width="2"/>
+    <rect width="1008" height="87" rx="3" fill="url(#base)"/>
+    <path d="M7 4H994l10 18-22-8H102L17 26zM5 78h1001L989 61H53z" fill="#7087b6" opacity=".32"/>
+    <path d="M15 78l21-52 47-6 87 54zM281 9l19 64h167L368 8zM741 25l63 48H594zm187-15l51 48 18-39z" fill="#fff" opacity=".6"/>
+    <path d="M3 6l38 17-19 35-18 18zM1001 8l-31 57-34-25 16-27z" fill="#6685bf" opacity=".8"/>
+    <path d="M13 11l16 55 23-37zM997 9L948 50l16 19 31-13z" fill="#fff" opacity=".9"/>
+    <path d="M4 79h995M3 5h1002" stroke="#fff" stroke-width="3"/>
+    <path d="M12 14H988M7 75h991" stroke="#273f77" stroke-width="3" opacity=".43"/>
+    <path d="M9 4v67M996 4v75M971 6v61M39 4v66" stroke="#fff" stroke-width="5" opacity=".8"/>
+    <ellipse cx="573" cy="42" rx="40" ry="69" fill="url(#light)"/>
+    <ellipse cx="240" cy="64" rx="91" ry="75" fill="url(#light)"/>
+    <ellipse cx="817" cy="29" rx="75" ry="57" fill="url(#light)"/>
+    <ellipse cx="465" cy="10" rx="236" ry="13" fill="url(#light)"/>
+    <ellipse cx="448" cy="85" rx="110" ry="10" fill="url(#light)"/>
+  </g>
+</svg>

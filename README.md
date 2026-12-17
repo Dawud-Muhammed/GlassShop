@@ -1,6 +1,8 @@
 # GlassShop · Luma Optical
 
-The storefront and shop desk share a Laravel 13 application, PostgreSQL, Inertia, React and TypeScript. The existing GSAP campaign and Three.js viewer remain. See [the engineering log](PROGRESS.md) for the migration rehearsal, test results and matched screenshots.
+The storefront and shop desk share a Laravel 13 application, PostgreSQL, Inertia, React and TypeScript. The homepage uses a [responsive showroom photograph](docs/hero-artwork.md). Custom portraits retain the GSAP campaign, and the Three.js product viewer works independently. See [the engineering log](PROGRESS.md) for the migration rehearsal, test results and matched screenshots.
+
+See the [white storefront checks](docs/glass-verification.md), [route coverage](docs/glass-coverage.md), [Liquid Glass integration](docs/glass-library.md) and [performance evidence](docs/glass-performance.md). Automatic mode keeps native controls active during graphics initialization. On loopback, use `?glass=light`, `?glass=enhanced` or `?glass=auto` to compare the presentation.
 
 ## Launch a configured installation
 
@@ -8,7 +10,19 @@ Run `bash run-local.sh` from the repository. Visit the [storefront](http://127.0
 
 For `APP_ENV=local`, the launcher starts a database queue worker and scheduler and routes outgoing mail to Mailpit on port 1025. Install the `mailpit` executable for invitations and password recovery. If unavailable, the launcher discards mail and prints a warning. Login and order data still work. Keep `APP_URL` consistent with the browser address used to open email links. Stop the launcher with Ctrl+C. It shuts down only services it started. If you restart Mailpit, its default in-memory inbox will be empty.
 
-### Upgrade an existing shop
+Before moving or renaming the project folder, stop the launcher and check that the embedded PostgreSQL server has stopped. PostgreSQL keeps the absolute path it used at startup. The launcher checks this path and the server's readiness before starting the web app. If it reports an old path, keep the database files intact and stop the server from its original location before moving the project.
+
+### Use this release on the completed 52-file baseline
+
+This release has no database migration. Use the existing environment, key, data and private files. For an already configured checkout, rebuild changed assets with `npm run build` and restart the local launcher. Do not align migration history again, reset the shop or run the sample seeder. The existing owner can use [Business settings](http://127.0.0.1:8000/admin/settings) and [SEO & Discoverability](http://127.0.0.1:8000/admin/discovery) after signing in.
+
+The protected owner has all catalogue permissions. Existing staff assignments are unchanged. To update the stored permission dictionary during a planned upgrade, `php artisan db:seed --class=PermissionSeeder` is repeatable. It adds keys and refreshes the protected owner. Review the grants for existing managers yourself, including branch settings, publication, restoration and discovery. No new grants are added automatically to existing staff roles.
+
+Keep the original database time convention. Existing installations without `DB_TIME_ZONE` read and write naive timestamps in their historical Africa/Addis_Ababa time. New installations use UTC through `.env.example`. Changing this setting on an existing database would reinterpret recorded instants. Moving old databases to UTC requires a separate, verified conversion of the stored timestamps. The time zone selected in Business settings controls presentation and local business dates independently.
+
+### Historical upgrade from the old grouped migrations
+
+These instructions apply only to installations that predate the completed migration split.
 
 Back up the database, private uploads and existing `APP_KEY` together. Keep the key and all files under `.local-db` private. Run these steps with PostgreSQL available. Do not reset the database or regenerate the key.
 
@@ -63,11 +77,19 @@ Set the DB connection and credentials in `.env`. Run `php artisan migrate` and `
 
 ## Set up the business
 
+An unclaimed installation stays private even with a sample catalogue. On a new installation, the first owner signs in at `/staff/login` and opens Business settings to resume the seven-step setup. Follow the links to the account, branch, payment, catalogue and discovery editors. Check any warnings and confirm the final review to open the shop locally. Existing configured shops skip onboarding.
+
+Use the business scope for shared defaults and a branch scope for permitted local overrides. Save a private draft, check the changes and previews, then publish with a reason. Restore a previous version into a draft and publish it as a new change. Review the current revision before retrying a conflict. Uploaded brand assets, saved items and documents use the private disk. Include it with the application key and database in recovery plans.
+
+Ethiopia, UK and UAE presets supply ETB, GBP and AED formats. Review the time zone, clock, phone prefix, postal requirements, local fees, taxes and lens choices for the shop. A selling currency or precision change requires owner review, explicit replacement prices, known costs and charge amounts, and resolution of financial blockers. No automatic exchange rate is applied.
+
 1. Open **Team & branches**. Review the MAIN address, hours, pickup eligibility and manager. Create and switch to other branches as needed. Only individual branches accept changes. All branches is a reporting scope. Staff see a switcher only with appropriate assignments and switching rights.
 2. In **Payment methods**, enter the shop's actual bank, Telebirr or M-PESA details and instructions for each branch. No real destinations are supplied. Disable an old destination and add a replacement to retain its history. An accepted order without an active payment destination waits for one.
-3. Edit **Settings** for branding, policies, hero copy, delivery, contact and featured content. Use **Catalogue** to define attributes, draft a product, add variants, preview and publish. Stock starts at zero for a new SKU. Record the initial physical count or receive units at the appropriate branch. A branch with pickup disabled keeps its physical balance and stops supplying checkout.
+3. Edit **Business settings** for branding, policies, hero copy, delivery, contact and featured content. Use **Catalogue** to define attributes, draft a product, add variants, preview and publish. Stock starts at zero for a new SKU. Record the initial physical count or receive units at the appropriate branch. A branch with pickup disabled keeps its physical balance and stops supplying checkout.
 4. Use JPEG, PNG or WebP photos, MP4 or WebM videos and self-contained GLB or embedded glTF 2.0 models. The launcher accepts up to 20 MB per upload and 50 MB per request. Use smaller batches for large galleries. Photos are optimized to WebP with the long edge capped at 1920 px. The optional featured model appears beneath the main campaign. With no photograph, the procedural frame illustration is available.
 5. Invite staff using an unused email. Review branch roles first. Links expire after 24 hours, and resending replaces the link. A changed role can invalidate the original offer. The five templates are Branch Manager, Cashier, Inventory Manager, Sales Assistant and Optician. Grant access to the page as well as the actions staff need there. Optical downloads, transaction evidence, customer contacts, valuation, exports and consolidation have independent checks. Ctrl+K or Cmd+K opens desk navigation and tab-specific filtered views.
+
+6. In **SEO & Discoverability**, review the visible page content, FAQs, sitemap preview, structured facts, overrides, crawler access and redirects. Initial HTML is generated by Laravel. No extra rendering service is needed. Local and setup pages remain outside the index. Confirm the HTTPS domain, ownership, DNS, certificates, search consoles and sender identity separately. Saving identifiers alone does not connect an analytics service.
 
 ## Process orders
 
@@ -75,11 +97,11 @@ Customers can build a bag before signing in. Checkout requires a single branch w
 
 A screenshot starts a manual review. Compare the actual receiving account, amount, transfer date and reference. Reject unresolved evidence only after reconciling the transfer. Multiple partial payments can cover a balance. Full verified funds move the order to Confirmed. Staff prepare the order, mark it ready and verify both the collector and one-time code. Handover consumes the reservation and issues physical stock. For delivery this records handover to the owner's representative. Delivery tracking is outside this release.
 
-The default payment window is **48 hours** per branch, editable from 1 to 720 hours. The scheduled expiry job runs every minute. Staff review time, pending proof, partial payments, unresolved prescriptions, cancellation review and missing payment methods protect the hold. Late funds on an expired order require reconciliation and a refund. They do not reopen the order. A paid cancellation and its repayment are separate decisions. A collected unit returns to inventory only after receipt and inspection.
+The default payment window is **48 hours** per branch, editable from 1 to 720 hours. The scheduled expiry job runs every minute. Staff review time, pending proof, partial payments, unresolved prescriptions, cancellation review and missing payment methods protect the hold. Late funds after expiry or cancellation require reconciliation and a refund. Older closed orders without a recorded payment destination require manual reconciliation. They do not reopen the order. A paid cancellation and its repayment are separate decisions. A collected unit returns to inventory only after receipt and inspection.
 
 Use **Stock** for counts, damage, unavailable units, releases after inspection, loss, receiving and linked corrections. Transfers hold at authorization, issue at dispatch and add only what arrives at receipt. Reconcile shortages by recording additional units found and the reason for any write-off. The ledger retains the original movements.
 
-Money is stored in integer santim and displayed in ETB. Dates use Africa/Addis_Ababa. Sales use handover time. Product performance uses historical item prices before extra charges and refunds. The payments and refunds reports use verification time. Branch performance attributes verified refunds to their original completed orders. Valuation uses physical stock at current known cost. Stock reports are current snapshots. Use the movement report for changes over a date range.
+Money uses integer minor units with zero, two or three decimal places. Existing historical orders without currency metadata retain ETB. New documents use the order’s saved identity, terms and currency. Reports separate currencies and use branch-local business dates. Stock movement exports identify the stable variant ID and the current SKU. Earlier movements have no independent historical SKU field. Sales use handover time. Product performance uses historical item prices before extra charges and refunds. The payments and refunds reports use verification time. Branch performance attributes verified refunds to their original completed orders. Valuation uses physical stock at current known cost. Stock reports are current snapshots. Use the movement report for changes over a date range.
 
 ## Production operations
 
@@ -89,8 +111,8 @@ Run `php artisan queue:work --tries=4 --sleep=1` under a supervisor and run `php
 
 ## Verification
 
-`php artisan test` recreates tables in **luma_test**. Create a disposable PostgreSQL database with that name and use a test-only cluster or role. Clear cached configuration first. For the frontend run `npm run lint`, `npm test`, `npm run typecheck` and `npm run build`. For hot reload, use `npm run dev` alongside the PHP server.
+Run `bash scripts/php-tests.sh` for the PostgreSQL suite. It creates a temporary socket-only cluster and checks the resolved data directory, **luma_test** database, private storage root and array mailer before calling `php artisan test`. It removes its own cluster on exit. Use `DB_TIME_ZONE=UTC bash scripts/php-tests.sh` for fresh-install time semantics. Both test scripts accept `PG_BIN` pointing to a directory containing PostgreSQL server binaries and require uncached Laravel configuration. For the frontend run `npm run lint`, `npm test`, `npm run typecheck` and `npm run build`. For hot reload, use `npm run dev` alongside the PHP server.
 
-- `node scripts/homepage.mjs after` captures three viewports on the running sample storefront and checks the original baseline, sizing guide, keyboard navigation, motion and search. Use an unmodified sample catalogue and the default campaign for comparison.
-- `bash scripts/browser-tests.sh` runs the browser flows on an isolated cluster, storage root, queue and Mailpit. It needs PostgreSQL binaries (or the bundled cluster binaries), createdb, curl, setsid, Mailpit and Playwright Chromium. Set `CHROME` to a compatible local Chromium executable if needed. Stop the Vite dev server first. Reserve loopback ports 8093, 8113 and 1113. The script creates and cleans its own disposable data.
+- `node scripts/homepage.mjs showroom` captures the hero and footer at four widths on the running sample storefront. It checks alignment with the collection, the full photo, compact layouts, keyboard navigation, product size guides and search. A browser-only override checks the original custom portrait dimensions and motion. Use an unmodified sample catalogue and the default campaign for comparison.
+- `bash scripts/browser-tests.sh` runs the browser flows on an isolated cluster, storage root, queue and Mailpit. It needs PostgreSQL binaries (or the bundled cluster binaries), createdb, curl, setsid, Mailpit and Playwright Chromium. Set `CHROME` to a compatible local Chromium executable if needed. Stop the Vite dev server first. Reserve loopback ports 8093, 8113 and 1113. The script creates and cleans its own disposable data. Set `SCREEN_DIR` to a separate writable directory for synthetic browser captures, including the Orbit card fixture.
 - Source lives in `resources/js`, `resources/css`, `app/Shop` and `app/Http`. Font notices live in `licenses`. The local 3D viewer is described in [the motion notes](resources/js/optics/README.md).

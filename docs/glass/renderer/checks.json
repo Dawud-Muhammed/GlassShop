@@ -1,0 +1,283 @@
+{
+  "chromium": "159.0.8154.6",
+  "scenarios": {
+    "enhanced": {
+      "initial": {
+        "created": 1,
+        "lost": 0,
+        "draws": 2,
+        "frames": 476,
+        "contexts": 1,
+        "targets": 1,
+        "mode": "enhanced",
+        "reason": "ready",
+        "density": "compact"
+      },
+      "paintedPixels": 5632,
+      "keyboard": true,
+      "idleDraws": 0,
+      "idleCallbacks": 0
+    },
+    "touch": {
+      "initial": {
+        "created": 1,
+        "lost": 0,
+        "draws": 2,
+        "frames": 230,
+        "contexts": 1,
+        "targets": 1,
+        "mode": "enhanced",
+        "reason": "ready",
+        "density": "compact"
+      },
+      "paintedPixels": 1652,
+      "selection": "sun"
+    },
+    "light": {
+      "created": 0,
+      "lost": 0,
+      "draws": 0,
+      "frames": 1,
+      "contexts": 0,
+      "targets": 0,
+      "mode": "light",
+      "reason": "override",
+      "selection": "optical",
+      "imports": 0
+    },
+    "auto-phone": {
+      "created": 0,
+      "lost": 0,
+      "draws": 0,
+      "frames": 1,
+      "contexts": 0,
+      "targets": 0,
+      "mode": "light",
+      "reason": "constrained",
+      "selection": "optical",
+      "imports": 0
+    },
+    "remembered": {
+      "created": 0,
+      "lost": 0,
+      "draws": 0,
+      "frames": 1,
+      "contexts": 0,
+      "targets": 0,
+      "mode": "light",
+      "reason": "budget",
+      "selection": "optical",
+      "imports": 0
+    },
+    "motion": {
+      "created": 0,
+      "lost": 0,
+      "draws": 0,
+      "frames": 1,
+      "contexts": 0,
+      "targets": 0,
+      "mode": "light",
+      "reason": "preference",
+      "selection": "optical",
+      "imports": 0
+    },
+    "transparency": {
+      "created": 0,
+      "lost": 0,
+      "draws": 0,
+      "frames": 1,
+      "contexts": 0,
+      "targets": 0,
+      "mode": "light",
+      "reason": "preference",
+      "selection": "optical",
+      "imports": 0
+    },
+    "save-data": {
+      "created": 0,
+      "lost": 0,
+      "draws": 0,
+      "frames": 1,
+      "contexts": 0,
+      "targets": 0,
+      "mode": "light",
+      "reason": "preference",
+      "selection": "optical",
+      "imports": 0
+    },
+    "disabled": {
+      "created": 0,
+      "lost": 0,
+      "draws": 0,
+      "frames": 6,
+      "contexts": 0,
+      "targets": 0,
+      "mode": "light",
+      "reason": "webgl2",
+      "selection": "optical",
+      "imports": 1
+    },
+    "import": {
+      "created": 0,
+      "lost": 0,
+      "draws": 0,
+      "frames": 1,
+      "contexts": 0,
+      "targets": 0,
+      "mode": "light",
+      "reason": "import",
+      "selection": "optical",
+      "imports": 1
+    },
+    "delayed": {
+      "initial": {
+        "created": 0,
+        "lost": 0,
+        "draws": 0,
+        "frames": 1,
+        "contexts": 0,
+        "targets": 0,
+        "mode": "light",
+        "reason": "loading"
+      },
+      "state": {
+        "created": 1,
+        "lost": 0,
+        "draws": 2,
+        "frames": 272,
+        "contexts": 1,
+        "targets": 1,
+        "mode": "enhanced",
+        "reason": "ready",
+        "density": "compact"
+      },
+      "preserved": true
+    },
+    "loss": {
+      "initial": {
+        "created": 1,
+        "lost": 0,
+        "draws": 2,
+        "frames": 268,
+        "contexts": 1,
+        "targets": 1,
+        "mode": "enhanced",
+        "reason": "ready",
+        "density": "compact"
+      },
+      "state": {
+        "created": 1,
+        "lost": 1,
+        "draws": 2,
+        "frames": 269,
+        "contexts": 1,
+        "targets": 1,
+        "mode": "light",
+        "reason": "context"
+      },
+      "preserved": true
+    },
+    "auto": {
+      "initial": {
+        "created": 1,
+        "lost": 1,
+        "draws": 0,
+        "frames": 1,
+        "contexts": 1,
+        "targets": 0,
+        "mode": "light",
+        "reason": "unsupported"
+      },
+      "actual": {
+        "created": 1,
+        "lost": 1,
+        "draws": 0,
+        "frames": 2,
+        "contexts": 1,
+        "targets": 0,
+        "mode": "light",
+        "reason": "unsupported"
+      }
+    },
+    "navigation": {
+      "initial": {
+        "created": 1,
+        "lost": 0,
+        "draws": 2,
+        "frames": 265,
+        "contexts": 1,
+        "targets": 1,
+        "mode": "enhanced",
+        "reason": "ready",
+        "density": "compact"
+      },
+      "samples": [
+        {
+          "cycle": 1,
+          "created": 2,
+          "lost": 1,
+          "contexts": 1,
+          "targets": 1,
+          "documents": 3,
+          "nodes": 2835,
+          "jsEventListeners": 571,
+          "usedSize": 5983128,
+          "backingStorageSize": 706799,
+          "embedderHeapUsedSize": 5213776
+        },
+        {
+          "cycle": 5,
+          "created": 6,
+          "lost": 5,
+          "contexts": 1,
+          "targets": 1,
+          "documents": 3,
+          "nodes": 2835,
+          "jsEventListeners": 571,
+          "usedSize": 6683448,
+          "backingStorageSize": 706850,
+          "embedderHeapUsedSize": 5133928
+        },
+        {
+          "cycle": 10,
+          "created": 11,
+          "lost": 10,
+          "contexts": 1,
+          "targets": 1,
+          "documents": 3,
+          "nodes": 2835,
+          "jsEventListeners": 571,
+          "usedSize": 7381900,
+          "backingStorageSize": 706850,
+          "embedderHeapUsedSize": 5046368
+        },
+        {
+          "cycle": 15,
+          "created": 16,
+          "lost": 15,
+          "contexts": 1,
+          "targets": 1,
+          "documents": 3,
+          "nodes": 2835,
+          "jsEventListeners": 571,
+          "usedSize": 7428232,
+          "backingStorageSize": 706858,
+          "embedderHeapUsedSize": 4974088
+        },
+        {
+          "cycle": 20,
+          "created": 21,
+          "lost": 20,
+          "contexts": 1,
+          "targets": 1,
+          "documents": 3,
+          "nodes": 2835,
+          "jsEventListeners": 571,
+          "usedSize": 7461516,
+          "backingStorageSize": 706858,
+          "embedderHeapUsedSize": 5175504
+        }
+      ]
+    }
+  }
+}

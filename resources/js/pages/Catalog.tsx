@@ -3,8 +3,10 @@ import { useState } from 'react'
 import { ArrowLeft, Eye, Plus } from 'lucide-react'
 import { ShopHead } from '../components/ShopHead'
 import { GalleryEditor } from '../components/GalleryEditor'
+import { FormFeedback } from '../components/ui/FormFeedback'
+import { useUnsavedChanges } from '../components/ui/useUnsavedChanges'
 import type { Product, ManagedProduct, ManagedVariant, Field } from '../catalog'
-import type { Shared } from '../types'
+import { major, minor, currencyStep, region, type Shared } from '../types'
 import '../../css/catalog.css'
 
 type Props = {
@@ -49,9 +51,7 @@ function FieldEditor({ field, branch }: { field?: Field; branch: number }) {
                             Permitted values, one per line
                             <textarea name="choices" rows={5} defaultValue={field?.choices.join('\n')} />
                         </label>
-                        {Object.keys(errors).length > 0 && (
-                            <p role="alert">{Object.values(errors).join(' ')}</p>
-                        )}
+                        <FormFeedback busy={processing} errors={errors} pending="Saving field choices…" />
                         <div className="actions">
                             <button className="btn" disabled={processing}>
                                 Save choices
@@ -69,16 +69,23 @@ function Choice({
     name = field.key,
     value,
     required = false,
+    onSelect,
 }: {
     field: Field
     name?: string
     value?: string | null
     required?: boolean
+    onSelect?: (value: string) => void
 }) {
     return (
         <label>
             {field.label}
-            <select name={name} required={required} defaultValue={value || ''}>
+            <select
+                onChange={(e) => onSelect?.(e.target.value)}
+                name={name}
+                required={required}
+                defaultValue={value || ''}
+            >
                 <option value="">{required ? 'Choose a value' : 'Unspecified'}</option>
                 {field.choices.map((item) => (
                     <option key={item}>{item}</option>
@@ -93,24 +100,27 @@ function VariantInputs({
     index,
     fields,
     costs,
+    accessory,
 }: {
     frame?: ManagedVariant
     index: number
     fields: Record<string, Field>
     costs: boolean
+    accessory: boolean
 }) {
+    const { shop } = usePage<Shared>().props
     const name = (key: string) => 'variants[' + index + '][' + key + ']'
     const price = (key: 'selling_price' | 'discount_price' | 'cost', label: string) => (
         <label>
-            {label} (ETB)
+            {label} ({region().currency})
             <input
                 name={name(key)}
                 type="number"
-                step=".01"
-                min={key === 'cost' ? 0 : 0.01}
-                max="9999999.99"
+                step={currencyStep()}
+                min={key === 'cost' ? 0 : currencyStep()}
+                max={major(999999999)}
                 required={key === 'selling_price'}
-                defaultValue={frame?.[key] != null ? (frame[key] / 100).toFixed(2) : ''}
+                defaultValue={frame?.[key] != null ? major(frame[key]) : ''}
             />
         </label>
     )
@@ -122,7 +132,7 @@ function VariantInputs({
         required = true,
     ) => (
         <label>
-            {label} (mm)
+            {shop.dimensions[key] || label} (mm)
             <input
                 type="number"
                 min={min}
@@ -154,31 +164,35 @@ function VariantInputs({
                     Swatch
                     <input type="color" name={name('color')} defaultValue={frame?.color || '#123cdc'} />
                 </label>
-                <Choice field={fields.size} name={name('size')} value={frame?.size} />
-                <label>
-                    Lens group
-                    <select name={name('sun')} defaultValue={frame?.sun ? '1' : '0'}>
-                        <option value="0">Optical</option>
-                        <option value="1">Sun</option>
-                    </select>
-                </label>
-                <label>
-                    Lens type
-                    <input name={name('lens_type')} defaultValue={frame?.lens_type || ''} />
-                </label>
-                <label>
-                    Lens color
-                    <input name={name('lens_color')} defaultValue={frame?.lens_color || ''} />
-                </label>
-                {size('lens_width', 'Lens width', 20, 100)}
-                {size('bridge_width', 'Bridge width', 1, 50)}
-                {size('temple_length', 'Temple length', 100, 220)}
-                {size('frame_width', 'Overall width', 60, 220, false)}
-                {size('lens_height', 'Lens height', 10, 100, false)}
-                <label>
-                    Fit notes
-                    <input name={name('fit_note')} defaultValue={frame?.fit_note || ''} />
-                </label>
+                {!accessory && (
+                    <>
+                        <Choice field={fields.size} name={name('size')} value={frame?.size} />
+                        <label>
+                            Lens group
+                            <select name={name('sun')} defaultValue={frame?.sun ? '1' : '0'}>
+                                <option value="0">Optical</option>
+                                <option value="1">Sun</option>
+                            </select>
+                        </label>
+                        <label>
+                            Lens type
+                            <input name={name('lens_type')} defaultValue={frame?.lens_type || ''} />
+                        </label>
+                        <label>
+                            Lens color
+                            <input name={name('lens_color')} defaultValue={frame?.lens_color || ''} />
+                        </label>
+                        {size('lens_width', 'Lens width', 20, 100)}
+                        {size('bridge_width', 'Bridge width', 1, 50)}
+                        {size('temple_length', 'Temple length', 100, 220)}
+                        {size('frame_width', 'Overall width', 60, 220, false)}
+                        {size('lens_height', 'Lens height', 10, 100, false)}
+                        <label>
+                            Fit notes
+                            <input name={name('fit_note')} defaultValue={frame?.fit_note || ''} />
+                        </label>
+                    </>
+                )}
             </div>
             <div className="grid-fields">
                 {costs && price('cost', 'Cost')}
@@ -207,6 +221,9 @@ function Editor({
     branch: number
     can: (key: string) => boolean
 }) {
+    const [category, setCategory] = useState(p?.category || '')
+    const accessory = /^accessor(y|ies)$/i.test(category)
+    const [denomination] = useState(() => ({ currency: region().currency, precision: region().precision }))
     const [variants, setVariants] = useState(
         () =>
             p?.variants.map((item) => ({
@@ -219,11 +236,23 @@ function Editor({
     const [manual, setManual] = useState(!!p)
     const publish = p?.status !== 'published' || can('products.publish')
     const editable = publish && can(p ? 'products.update' : 'products.create')
+    const savePath = '/admin/catalog' + (p ? '/' + p.id : '')
+    const [dirty, setDirty] = useState(false)
+    const [pending, setPending] = useState(false)
+    useUnsavedChanges(dirty, savePath)
     function status(next: string) {
+        if (pending) return
+        if (
+            next === 'archived' &&
+            !window.confirm(
+                'Archive this product and remove all its variants from the shop? Existing orders will be kept.',
+            )
+        )
+            return
         router.post(
             '/admin/catalog/' + p!.id + '/status',
             { branch_id: branch, status: next },
-            { preserveState: 'errors' },
+            { preserveState: 'errors', onStart: () => setPending(true), onFinish: () => setPending(false) },
         )
     }
     return (
@@ -235,34 +264,56 @@ function Editor({
                 </Link>
                 {p && <strong>{p.status.toUpperCase()}</strong>}
                 {p?.status === 'draft' && can('products.publish') && (
-                    <button className="btn" onClick={() => status('published')}>
+                    <button className="btn" disabled={pending} onClick={() => status('published')}>
                         Publish saved draft
                     </button>
                 )}
                 {p &&
                     can('products.archive') &&
                     (p.status === 'archived' ? (
-                        <button className="btn secondary" onClick={() => status('draft')}>
+                        <button className="btn secondary" disabled={pending} onClick={() => status('draft')}>
                             Return to draft
                         </button>
                     ) : (
-                        <button className="btn danger" onClick={() => status('archived')}>
+                        <button className="btn danger" disabled={pending} onClick={() => status('archived')}>
                             Archive
                         </button>
                     ))}
             </div>
+            {pending && <p role="status">Updating product…</p>}
+            {dirty && (
+                <p className="muted">
+                    Unsaved product details. Save before changing visibility or updating galleries.
+                </p>
+            )}
             {editable && (
                 <Form
                     method="post"
                     className="stack"
-                    action={'/admin/catalog' + (p ? '/' + p.id : '')}
+                    action={savePath}
+                    onInput={() => setDirty(true)}
+                    onStart={() => setPending(true)}
+                    onFinish={() => setPending(false)}
                     options={{ preserveState: 'errors' }}
                     transform={(data) => {
                         for (const v of data.variants as Record<string, string | number>[]) {
                             for (const key of ['selling_price', 'discount_price', 'cost'])
-                                if (v[key]) v[key] = Math.round(Number(v[key]) * 100)
+                                if (v[key]) {
+                                    try {
+                                        v[key] = minor(String(v[key]), denomination)
+                                    } catch {
+                                        v[key] = 'Invalid amount'
+                                    }
+                                }
                         }
-                        return { ...data, branch_id: branch }
+                        return {
+                            ...data,
+                            branch_id: branch,
+                            ...denomination,
+                            variants: (data.variants as Record<string, string | number>[]).map((v) =>
+                                accessory ? { ...v, sun: false } : v,
+                            ),
+                        }
                     }}
                 >
                     {({ errors, processing }) => (
@@ -309,7 +360,12 @@ function Editor({
                                         Manufacturer
                                         <input name="manufacturer" defaultValue={p?.manufacturer || ''} />
                                     </label>
-                                    <Choice field={map.category} value={p?.category} required />
+                                    <Choice
+                                        onSelect={setCategory}
+                                        field={map.category}
+                                        value={p?.category}
+                                        required
+                                    />
                                     <Choice field={map.collection} value={p?.collection} />
                                 </div>
                                 <label>
@@ -324,27 +380,37 @@ function Editor({
                                 </label>
                             </section>
                             <section className="panel stack">
-                                <h2>2 · Frame and lenses</h2>
+                                <h2>2 · {accessory ? 'Specifications' : 'Frame and lenses'}</h2>
                                 <div className="grid-fields">
-                                    <Choice field={map.silhouette} value={p?.silhouette} required />
+                                    {!accessory && (
+                                        <Choice field={map.silhouette} value={p?.silhouette} required />
+                                    )}
                                     <Choice field={map.material} value={p?.material} required />
-                                    <label>
-                                        Prescription compatibility
-                                        <select
-                                            name="prescription"
-                                            defaultValue={
-                                                p?.prescription == null ? '' : p.prescription ? '1' : '0'
-                                            }
-                                        >
-                                            <option value="">Unspecified</option>
-                                            <option value="1">Compatible</option>
-                                            <option value="0">Incompatible</option>
-                                        </select>
-                                    </label>
-                                    <label>
-                                        UV protection
-                                        <input name="uv" defaultValue={p?.uv || ''} />
-                                    </label>
+                                    {!accessory && (
+                                        <>
+                                            <label>
+                                                Prescription compatibility
+                                                <select
+                                                    name="prescription"
+                                                    defaultValue={
+                                                        p?.prescription == null
+                                                            ? ''
+                                                            : p.prescription
+                                                              ? '1'
+                                                              : '0'
+                                                    }
+                                                >
+                                                    <option value="">Unspecified</option>
+                                                    <option value="1">Compatible</option>
+                                                    <option value="0">Incompatible</option>
+                                                </select>
+                                            </label>
+                                            <label>
+                                                UV protection
+                                                <input name="uv" defaultValue={p?.uv || ''} />
+                                            </label>
+                                        </>
+                                    )}
                                     <label>
                                         Warranty
                                         <input name="warranty" defaultValue={p?.warranty || ''} />
@@ -387,27 +453,27 @@ function Editor({
                                         frame={frame}
                                         fields={map}
                                         index={index}
+                                        accessory={accessory}
                                         costs={can('products.view_cost')}
                                     />
                                 </section>
                             ))}
-                            {Object.keys(errors).length > 0 && (
-                                <p role="alert">{Object.values(errors).join(' ')}</p>
-                            )}
+                            <FormFeedback busy={processing} pending="Saving product…" errors={errors} />
                             <div className="actions">
                                 <button
                                     type="button"
                                     className="btn secondary"
-                                    onClick={() =>
+                                    onClick={() => {
+                                        setDirty(true)
                                         setVariants([
                                             ...variants,
                                             { key: crypto.randomUUID(), frame: undefined },
                                         ])
-                                    }
+                                    }}
                                 >
                                     <Plus size={16} /> Add variant
                                 </button>
-                                <button className="btn" disabled={processing}>
+                                <button className="btn" disabled={processing || pending}>
                                     {p ? 'Save product' : 'Save draft'}
                                 </button>
                             </div>
@@ -469,11 +535,7 @@ export default function Catalog({ products, fields, editing, creating, search }:
                     <Form className="actions" action="/admin/catalog" method="get">
                         <label>
                             Search products
-                            <input
-                                placeholder="Name, brand, SKU, barcode"
-                                name="q"
-                                defaultValue={search.q || ''}
-                            />
+                            <input placeholder="Brand or SKU" name="q" defaultValue={search.q || ''} />
                         </label>
                         <label>
                             Visibility
@@ -515,8 +577,8 @@ export default function Catalog({ products, fields, editing, creating, search }:
                         <>
                             <h2>Catalogue fields</h2>
                             <p className="muted">
-                                Removing a choice keeps the existing specification until the product is
-                                edited.
+                                Add Accessories to Category to sell non-optical items. Removing a choice keeps
+                                the existing specification until the product is edited.
                             </p>
                             {fields
                                 .filter((f) =>

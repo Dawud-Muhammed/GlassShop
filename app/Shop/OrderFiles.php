@@ -16,9 +16,23 @@ class OrderFiles
 
     public function put(string $type, UploadedFile $file): string
     {
-        $path = $type.'/'.Str::uuid().'.'.$file->extension();
-        if (! Storage::disk('local')->put($path, Crypt::encryptString($file->get()))) {
-            throw ValidationException::withMessages(['file' => 'The file could not be saved. Please try again.']);
+        $bytes = $file->get();
+        $field = match ($type) {
+            'prescriptions' => 'prescription', 'payment-qr' => 'qr', default => 'evidence',
+        };
+        $valid = $file->extension() === 'pdf'
+            ? str_starts_with($bytes, '%PDF-') && preg_match('/%%EOF\s*$/D', $bytes)
+                && ! preg_match('~/(JavaScript|JS|Launch|EmbeddedFile)\b~i', $bytes)
+            : ($size = @getimagesizefromstring($bytes)) && in_array($size[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG])
+                && $size[0] * $size[1] <= 50000000;
+        if (! $valid) {
+            throw ValidationException::withMessages([$field => 'This file is incomplete or unsupported. Try a clear JPEG, PNG or a standard PDF.']);
+        }
+        // A keyed directory detects matching evidence without exposing source files or their hashes.
+        $fingerprint = $type === 'payments' ? hash_hmac('sha256', $bytes, config('app.key')).'/' : '';
+        $path = $type.'/'.$fingerprint.Str::uuid().'.'.$file->extension();
+        if (! Storage::disk('local')->put($path, Crypt::encryptString($bytes))) {
+            throw ValidationException::withMessages([$field => 'The file could not be saved. Please try again.']);
         }
         // Delete only on database rollback. A post-commit mail failure must
         // never remove a prescription or receipt referenced by committed rows.

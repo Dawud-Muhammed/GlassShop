@@ -1,0 +1,55 @@
+mode,profile,action,baseline_p95_ms,p95_ms,change_ms,change_percent,repeat_indicated,first_in_each_pass_ms
+enhanced,desktop,Hover,312,96,-216,-69.2,no,72 32 48
+enhanced,desktop,Leave,120,40,-80,-66.7,no,48 16 24
+enhanced,desktop,Category focus,126,54,-72,-57.1,no,55 36 54
+enhanced,desktop,Press,392,160,-232,-59.2,no,200 136 144
+enhanced,desktop,Release,392,160,-232,-59.2,no,200 136 144
+enhanced,desktop,Category,392,160,-232,-59.2,no,200 136 144
+enhanced,desktop,Search key,384,136,-248,-64.6,no,112 104 128
+enhanced,desktop,Search input,376,120,-256,-68.1,no,104 104 120
+enhanced,desktop,Size guide,560,168,-392,-70.0,no,120 80 168
+enhanced,desktop,Guide Escape,504,184,-320,-63.5,no,176 112 184
+light,desktop,Hover,312,104,-208,-66.7,no,40 48 88
+light,desktop,Leave,120,40,-80,-66.7,no,24 24 32
+light,desktop,Category focus,126,37,-89,-70.6,no,18 28 28
+light,desktop,Press,392,160,-232,-59.2,no,136 104 120
+light,desktop,Release,392,160,-232,-59.2,no,136 104 120
+light,desktop,Category,392,160,-232,-59.2,no,136 104 120
+light,desktop,Search key,384,232,-152,-39.6,no,152 160 304
+light,desktop,Search input,376,160,-216,-57.4,no,152 144 304
+light,desktop,Size guide,560,240,-320,-57.1,no,128 208 128
+light,desktop,Guide Escape,504,264,-240,-47.6,no,160 176 168
+auto,desktop,Hover,312,136,-176,-56.4,no,40 40 32
+auto,desktop,Leave,120,40,-80,-66.7,no,32 32 24
+auto,desktop,Category focus,126,55,-71,-56.3,no,24 55 43
+auto,desktop,Press,392,160,-232,-59.2,no,120 320 96
+auto,desktop,Release,392,160,-232,-59.2,no,120 320 88
+auto,desktop,Category,392,160,-232,-59.2,no,120 320 88
+auto,desktop,Search key,384,232,-152,-39.6,no,136 208 88
+auto,desktop,Search input,376,208,-168,-44.7,no,136 208 80
+auto,desktop,Size guide,560,280,-280,-50.0,no,232 416 104
+auto,desktop,Guide Escape,504,296,-208,-41.3,no,240 456 136
+enhanced,phone,Category focus,576,105,-471,-81.8,no,80 73 123
+enhanced,phone,Press,624,208,-416,-66.7,no,128 112 208
+enhanced,phone,Release,624,208,-416,-66.7,no,128 112 208
+enhanced,phone,Category,624,224,-400,-64.1,no,128 112 208
+enhanced,phone,Search key,736,136,-600,-81.5,no,88 80 112
+enhanced,phone,Search input,528,72,-456,-86.4,no,72 72 104
+enhanced,phone,Size guide,912,392,-520,-57.0,no,152 144 376
+enhanced,phone,Guide Escape,768,312,-456,-59.4,no,112 96 256
+light,phone,Category focus,576,95,-481,-83.5,no,54 68 68
+light,phone,Press,624,152,-472,-75.6,no,104 128 120
+light,phone,Release,624,152,-472,-75.6,no,104 128 120
+light,phone,Category,624,216,-408,-65.4,no,104 128 120
+light,phone,Search key,736,136,-600,-81.5,no,72 72 80
+light,phone,Search input,528,64,-464,-87.9,no,64 64 72
+light,phone,Size guide,912,264,-648,-71.1,no,160 208 176
+light,phone,Guide Escape,768,208,-560,-72.9,no,160 200 128
+auto,phone,Category focus,576,83,-493,-85.6,no,70 57 77
+auto,phone,Press,624,144,-480,-76.9,no,128 104 128
+auto,phone,Release,624,144,-480,-76.9,no,128 104 128
+auto,phone,Category,624,144,-480,-76.9,no,128 104 128
+auto,phone,Search key,736,160,-576,-78.3,no,184 64 72
+auto,phone,Search input,528,64,-464,-87.9,no,128 56 64
+auto,phone,Size guide,912,280,-632,-69.3,no,160 168 152
+auto,phone,Guide Escape,768,216,-552,-71.9,no,128 168 208

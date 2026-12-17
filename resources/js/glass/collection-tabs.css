@@ -1,0 +1,70 @@
+/* The registry's structural utility classes, scoped to the collection control. */
+.categories[data-glass-host] {
+  position: relative;
+  isolation: isolate;
+  user-select: none;
+}
+
+.categories button[role='radio'] {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.categories button[role='radio']::before {
+  content: '';
+  position: absolute;
+  inset: -2px 0;
+}
+
+.categories[data-glass-host] .category-highlight {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  /* GlassLens samples the solid color beneath the theme's CSS gradients. */
+  background-color: #edf3ff;
+}
+
+.categories button > span:not([data-glass-highlight]) {
+  position: relative;
+  z-index: 20;
+}
+
+.categories[data-glass-moving] .category-highlight {
+  opacity: 0;
+}
+
+.categories[data-glass-moving] button {
+  transition: none;
+}
+
+.categories button:focus-visible {
+  z-index: 31;
+}
+
+@media (forced-colors: active) {
+  .categories button[aria-checked='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -4px;
+  }
+}
+
+@media print {
+  .categories canvas {
+    display: none;
+  }
+  .categories[data-glass-moving] .category-highlight {
+    opacity: 1;
+  }
+}
+
+/* Never show a stale copy while a draw is pending or after a drag has settled. */
+.categories:not([data-glass-moving]) > canvas {
+  visibility: hidden;
+}
+
+[data-glass-density='compact'] .categories button > span:not([data-glass-highlight]) {
+  z-index: 32;
+}

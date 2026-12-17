@@ -30,6 +30,11 @@ class CatalogMediaController extends Controller
         $file = Storage::disk('local')->path('catalog/'.$asset);
         abort_unless(is_file($file), 404);
 
+        $width = $r->integer('w');
+        if ($media->kind === 'photo' && in_array($width, [160, 480, 960], true)) {
+            $file = CatalogAsset::responsive($file, $width);
+        }
+
         return response()->file($file, [
             'Content-Type' => $media->mime, 'X-Content-Type-Options' => 'nosniff',
             'Content-Security-Policy' => "default-src 'none'; sandbox",
@@ -98,7 +103,11 @@ class CatalogMediaController extends Controller
                 $obsolete = array_diff($old, array_column($rows, 'asset'));
                 DB::afterCommit(function () use ($obsolete, $disk) {
                     foreach ($obsolete as $uuid) {
-                        $disk->delete('catalog/'.$uuid);
+                        // Retain original bytes privately for historical references. Revocation
+                        // removes their routing row. Resized copies are disposable.
+                        foreach ([160, 480, 960] as $width) {
+                            $disk->delete('catalog/'.$uuid.'.'.$width.'.webp');
+                        }
                     }
                 });
                 Activity::record('media.manage', $branch, 'frame:'.$frame->id, ['assets' => count($old)], ['assets' => count($rows)]);
@@ -110,6 +119,6 @@ class CatalogMediaController extends Controller
             throw $e;
         }
 
-        return back()->with('success','Gallery saved.');
+        return back()->with('success', 'Gallery saved.');
     }
 }

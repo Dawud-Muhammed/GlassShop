@@ -17,7 +17,9 @@ final class Access
         'categories' => 'manage',
         'attributes' => 'manage',
         'media' => 'manage',
-        'settings' => 'view update',
+        'settings' => 'view update branch publish finance restore',
+        'seo' => 'view manage publish',
+        'analytics' => 'manage',
         'content' => 'manage',
         'inventory' => 'view adjust transfer',
         'transfers' => 'view request authorize dispatch receive reject cancel reconcile',
@@ -82,7 +84,7 @@ final class Access
     {
         $ids = self::branches($u);
         if (count($ids) < 2) {
-            return $u->role === 'owner' && count($ids) === 1;
+            return $u->role === 'owner' && count($ids) === 1 && DB::table('branches')->count() > 1;
         }
         foreach ($ids as $id) {
             if (self::allows($u, 'branches.switch', $id)) {

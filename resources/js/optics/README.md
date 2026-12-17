@@ -1,7 +1,9 @@
 # Hero & Eyewear 3D Animation Architecture
 
 ## Overview
-The storefront hero in `components/HeroSection.tsx` layers the supplied metallic backdrop, ring and portrait. GSAP handles the opening reveal and pointer motion. On the first mouse movement, `ring.ts` traces the transparent rim into a Three.js mesh, maps its original texture and refracts the backdrop. Touch-only devices, reduced-motion users and browsers without WebGL retain the original static image layers.
+The default storefront hero in `components/HeroSection.tsx` displays one [responsive showroom photograph](../../../docs/hero-artwork.md) with a live headline and link. It needs no WebGL. Keep the image selection rules in sync with `campaign.css`, the initial HTML in `public-content.blade.php` and image preloads in `app.blade.php`.
+
+When the shop publishes a custom portrait, the campaign layers the metallic backdrop, ring and uploaded portrait. GSAP handles the opening reveal and pointer motion. On the first mouse movement, `ring.ts` traces the transparent rim into a Three.js mesh, maps its original texture and refracts the backdrop. Touch-only devices, reduced-motion users and browsers without WebGL retain the original static image layers.
 
 The product viewer uses the independent eyewear rig.
 

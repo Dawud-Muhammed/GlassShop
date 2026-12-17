@@ -1,0 +1,156 @@
+Desktop, mobile and saved reports passed
+Two guest bags, registration, checkout race [ 422, 302 ] retry, release and duplicate release passed
+OK Send revised quote
+OK Accept quote
+OK Submit payment proof
+OK Start payment review
+OK Verify transfer
+OK Start preparation
+OK Mark ready
+OK Record handover
+OK Request refund
+OK Approve refund
+OK Record repayment
+OK Verify repayment
+OK workflow complete
+Owner created a branch, reviewed effective permissions and invited a staff member
+Account activated from Mailpit
+Manager self-edit blocked, branch switching, cashier visibility and mobile width passed
+Password reset from Mailpit and session revocation passed
+Suspension ended staff access
+Local GLB OK
+Preview GLB OK
+Spotlight OK
+Variant navigation OK
+No WebGL fallback OK
+Edit + archive OK
+Guest and customer pages at three widths and Mailpit email verification passed
+Reference scale, grid, touch, keyboard, fallback, sold-out, guest favorites, registration and real bag variant changes passed
+
+Showroom imagery, alignment, portrait measurements, product size guide, keyboard, motion and search passed
+{
+  '390': {
+    hero: [ 353.71875, 628.484375 ],
+    header: [ 18.140625, 371.859375 ],
+    image: '/hero/showroom-mobile.webp',
+    natural: [ 941, 1672 ],
+    scene: [ 353.71875, 628.484375 ],
+    sceneOffset: [ 0, 0 ],
+    campaign: [ 18.140625, 371.859375 ],
+    collection: [ 18.140625, 371.859375 ],
+    footer: [ 18.140625, 371.859375 ],
+    cap: 1320,
+    copyFits: true,
+    lines: [ 'Frames for', 'every mood.' ],
+    font: 32.5421,
+    button: [ 165.46875, 45 ],
+    fitElements: 0,
+    assembly: false,
+    overflow: 0,
+    portrait: {
+      hero: [Array],
+      header: [Array],
+      model: [Array],
+      ring: [Array],
+      lines: [Array],
+      font: 34.6613,
+      button: [Array],
+      fitElements: 0,
+      assembly: false,
+      overflow: 0
+    }
+  },
+  '820': {
+    hero: [ 743.734375, 418.5625 ],
+    header: [ 38.125, 781.859375 ],
+    image: '/hero/showroom.webp',
+    natural: [ 1672, 941 ],
+    scene: [ 743.734375, 418.5625 ],
+    sceneOffset: [ 0, 0 ],
+    campaign: [ 38.125, 781.859375 ],
+    collection: [ 38.125, 781.859375 ],
+    footer: [ 38.125, 781.859375 ],
+    cap: 1320,
+    copyFits: true,
+    lines: [ 'Frames for', 'every mood.' ],
+    font: 29.7494,
+    button: [ 146, 44 ],
+    fitElements: 0,
+    assembly: false,
+    overflow: 0,
+    portrait: {
+      hero: [Array],
+      header: [Array],
+      model: [Array],
+      ring: [Array],
+      lines: [Array],
+      font: 56.58,
+      button: [Array],
+      fitElements: 0,
+      assembly: false,
+      overflow: 0
+    }
+  },
+  '1440': {
+    hero: [ 1306.078125, 735.046875 ],
+    header: [ 66.953125, 1373.03125 ],
+    image: '/hero/showroom.webp',
+    natural: [ 1672, 941 ],
+    scene: [ 1306.078125, 735.046875 ],
+    sceneOffset: [ 0, 0 ],
+    campaign: [ 66.953125, 1373.03125 ],
+    collection: [ 66.953125, 1373.03125 ],
+    footer: [ 66.953125, 1373.03125 ],
+    cap: 1320,
+    copyFits: true,
+    lines: [ 'Frames for', 'every mood.' ],
+    font: 52.2431,
+    button: [ 219.40625, 48.3125 ],
+    fitElements: 0,
+    assembly: false,
+    overflow: 0,
+    portrait: {
+      hero: [Array],
+      header: [Array],
+      model: [Array],
+      ring: [Array],
+      lines: [Array],
+      font: 69.336,
+      button: [Array],
+      fitElements: 0,
+      assembly: false,
+      overflow: 0
+    }
+  },
+  '2090': {
+    hero: [ 1320, 742.890625 ],
+    header: [ 385, 1705 ],
+    image: '/hero/showroom.webp',
+    natural: [ 1672, 941 ],
+    scene: [ 1320, 742.890625 ],
+    sceneOffset: [ 0, 0 ],
+    campaign: [ 385, 1705 ],
+    collection: [ 385, 1705 ],
+    footer: [ 385, 1705 ],
+    cap: 1320,
+    copyFits: true,
+    lines: [ 'Frames for', 'every mood.' ],
+    font: 52.8,
+    button: [ 221.75, 48.828125 ],
+    fitElements: 0,
+    assembly: false,
+    overflow: 0,
+    portrait: {
+      hero: [Array],
+      header: [Array],
+      model: [Array],
+      ring: [Array],
+      lines: [Array],
+      font: 100.633,
+      button: [Array],
+      fitElements: 0,
+      assembly: false,
+      overflow: 0
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { Link, router, usePage } from '@inertiajs/react'
 import {
     BarChart3,
@@ -7,6 +8,12 @@ import {
     Glasses,
     LayoutGrid,
     Settings,
+    Search,
+    History,
+    Menu,
+    X,
+    ChevronRight,
+    UserRound,
     ShoppingBag,
     Users,
 } from 'lucide-react'
@@ -46,7 +53,14 @@ export function BranchPicker() {
     )
 }
 
-export function DeskNav() {
+export function DeskNav({
+    searchOpen,
+    showSearch,
+}: {
+    searchOpen: boolean
+    showSearch: (visible: boolean) => void
+}) {
+    const drawer = useRef<HTMLDialogElement>(null)
     const {
         props: { workspace: w, auth },
         url,
@@ -56,6 +70,8 @@ export function DeskNav() {
     const links = [
         { path: '', label: 'Overview', Icon: LayoutGrid, show: true },
         { path: '/orders', label: 'Orders', Icon: ShoppingBag, show: can('orders.view') },
+        { path: '/customers', label: 'Customers', Icon: UserRound, show: can('customers.view') },
+        { path: '/activity', label: 'Activity', Icon: History, show: can('audit.view') },
         { path: '/inventory', label: 'Stock', Icon: Boxes, show: can('inventory.view') },
         { path: '/catalog', label: 'Catalogue', Icon: Glasses, show: can('products.view') },
         {
@@ -71,29 +87,83 @@ export function DeskNav() {
             Icon: CreditCard,
             show: !!w.branch_id && auth.user?.role === 'owner',
         },
+        { path: '/discovery', label: 'SEO & Discoverability', Icon: Search, show: can('seo.view') },
         { path: '/settings', label: 'Settings', Icon: Settings, show: can('settings.view') },
     ]
     const allowed = links.filter((l) => l.show)
     const storageKey = ['desk', auth.user?.id, w.branch_id, ...w.permissions].join('-')
-    return (
+    const route = url.split(/[?#]/)[0]
+    const current = allowed.find((l) => '/admin' + l.path === route)?.label
+    const navigation = (
         <nav className="desk-tabs" aria-label="Shop desk">
-            <DeskSearch
-                key={storageKey}
-                storageKey={storageKey}
-                links={allowed.map((l) => ({ name: l.label, url: '/admin' + l.path }))}
-                current={url}
-            />
             {allowed.map(({ path, label, Icon }) => (
                 <Link
                     key={label}
                     href={'/admin' + path}
-                    aria-current={url.split('?')[0] === '/admin' + path ? 'page' : undefined}
+                    aria-current={label === current ? 'page' : undefined}
+                    onClick={() => drawer.current?.close()}
                 >
-                    <Icon size={17} />
+                    <Icon size={17} aria-hidden />
                     {label}
                 </Link>
             ))}
         </nav>
+    )
+    return (
+        <aside className="desk-rail">
+            <div className="desk-tools">
+                <button
+                    className="luma-icon-btn desk-menu"
+                    type="button"
+                    aria-label="Open shop desk navigation"
+                    aria-haspopup="dialog"
+                    onClick={() => drawer.current?.showModal()}
+                >
+                    <Menu />
+                </button>
+                <nav className="desk-path" aria-label="Breadcrumb">
+                    <Link href="/admin">Desk</Link>
+                    {current && (
+                        <>
+                            <ChevronRight size={16} aria-hidden />
+                            <span aria-current="page">{current}</span>
+                        </>
+                    )}
+                </nav>
+                <DeskSearch
+                    visible={searchOpen}
+                    setVisible={showSearch}
+                    key={storageKey}
+                    storageKey={storageKey}
+                    links={allowed.map((l) => ({ name: l.label, url: '/admin' + l.path }))}
+                    current={url}
+                />
+            </div>
+            {navigation}
+            <dialog
+                ref={drawer}
+                className="side-menu desk-drawer"
+                aria-label="Shop desk navigation"
+                onClick={(e) => {
+                    if (e.target === drawer.current) drawer.current.close()
+                }}
+            >
+                <div>
+                    <div className="side-menu__head">
+                        <h2>Shop desk</h2>
+                        <button
+                            type="button"
+                            className="luma-icon-btn"
+                            aria-label="Close navigation"
+                            onClick={() => drawer.current?.close()}
+                        >
+                            <X />
+                        </button>
+                    </div>
+                    {navigation}
+                </div>
+            </dialog>
+        </aside>
     )
 }
 

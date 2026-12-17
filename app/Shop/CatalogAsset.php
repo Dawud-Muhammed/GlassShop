@@ -64,6 +64,35 @@ final class CatalogAsset
         return ['model', $extension === 'glb' ? 'model/gltf-binary' : 'model/gltf+json', $bytes];
     }
 
+    /** Generate only allowlisted derivatives of an already authorized WebP. */
+    public static function responsive(string $path, int $width): string
+    {
+        $target = $path.'.'.$width.'.webp';
+        if (is_file($target)) {
+            return $target;
+        }
+        $size = @getimagesize($path);
+        if (! $size || $size[0] <= $width || $size[2] !== IMAGETYPE_WEBP) {
+            return $path;
+        }
+        $image = @imagecreatefromwebp($path);
+        if (! $image) {
+            return $path;
+        }
+        $height = max(1, (int) round($size[1] * $width / $size[0]));
+        $scaled = imagecreatetruecolor($width, $height);
+        imagealphablending($scaled, false);
+        imagesavealpha($scaled, true);
+        imagecopyresampled($scaled, $image, 0, 0, 0, 0, $width, $height, $size[0], $size[1]);
+        $tmp = $target.'.'.bin2hex(random_bytes(8));
+        if (@imagewebp($scaled, $tmp, 85) && is_file($tmp) && filesize($tmp) > 0 && @rename($tmp, $target)) {
+            return $target;
+        }
+        @unlink($tmp);
+
+        return $path;
+    }
+
     private static function reject(string $message): never
     {
         throw ValidationException::withMessages(['media' => $message]);

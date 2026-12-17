@@ -1,7 +1,10 @@
 <?php
 
 use App\Models\User;
+use App\Shop\Branding;
+use App\Shop\Grants;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Validator;
 
@@ -20,12 +23,34 @@ Artisan::command('luma:owner {email}', function (string $email) {
 
         return 1;
     }
-    $owner = new User($validator->validated());
-    $owner->role = 'owner';
-    $owner->save();
-    $this->info('Owner created. Sign in at /staff/login and open /admin.');
+    $created = DB::transaction(function () use ($validator) {
+        Grants::lock();
+        $row = Branding::settings()->lockForUpdate()->firstOrFail();
+        $data = $validator->validated();
+        if (User::where('role', 'owner')->orWhere('email', $data['email'])->exists()
+            || DB::table('invitations')->where('email', $data['email'])->whereNull('accepted_at')->whereNull('cancelled_at')->where('expires_at', '>', now())->exists()) {
+            return false;
+        }
+        $owner = new User($data);
+        $owner->role = 'owner';
+        $owner->save();
+        $content = json_decode($row->content, true);
+        if (! $content && ! $row->logo_hash && $row->name === 'GlassShop' && ! DB::table('orders')->exists()
+            && ! User::whereKeyNot($owner->id)->exists() && ! DB::table('payment_methods')->exists()) {
+            $content['onboarding'] = 1;
+            Branding::settings()->update(['content' => json_encode($content)]);
+        }
+
+        return true;
+    });
+    if (! $created) {
+        $this->error('This shop already has an owner or this address is in use.');
+
+        return 1;
+    }
+    $this->info('Owner created. Sign in at /staff/login and open /admin/settings.');
 
     return 0;
-})->purpose('Create a new shop owner using an unused email address.');
+})->purpose('Activate the first owner of an unclaimed shop.');
 
 Schedule::command('orders:expire')->everyMinute()->withoutOverlapping();

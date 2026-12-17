@@ -67,7 +67,62 @@ function Security({ sessions = false }: { sessions?: boolean }) {
     )
 }
 
-export default function Profile({ phone }: { phone?: string }) {
+function Verification({ verified }: { verified: boolean }) {
+    const form = useForm({ code: '' })
+    return (
+        <section className="panel stack">
+            <h2>Email verification</h2>
+            {verified ? (
+                <p>Your sign-in email is verified.</p>
+            ) : (
+                <>
+                    <p>
+                        Request an eight-digit code at your sign-in address. Each new code replaces the
+                        previous one and expires after 15 minutes.
+                    </p>
+                    <div>
+                        <button
+                            className="btn secondary"
+                            disabled={form.processing}
+                            onClick={() => form.post('/account/email/send', { preserveScroll: true })}
+                        >
+                            Email me a code
+                        </button>
+                    </div>
+                    <form
+                        className="actions"
+                        onSubmit={(e) => {
+                            e.preventDefault()
+                            form.post('/account/email/verify', {
+                                preserveScroll: true,
+                                onFinish: () => form.reset(),
+                            })
+                        }}
+                    >
+                        <label>
+                            Verification code
+                            <input
+                                autoComplete="one-time-code"
+                                inputMode="numeric"
+                                pattern="[0-9]{8}"
+                                maxLength={8}
+                                required
+                                value={form.data.code}
+                                onChange={(e) => form.setData('code', e.target.value)}
+                            />
+                        </label>
+                        <button className="btn" disabled={form.processing}>
+                            Verify email
+                        </button>
+                    </form>
+                    {form.errors.code && <p role="alert">{form.errors.code}</p>}
+                </>
+            )}
+        </section>
+    )
+}
+
+export default function Profile({ phone, verified }: { phone?: string; verified: boolean }) {
     const {
         auth: { user },
     } = usePage<Shared>().props
@@ -124,6 +179,12 @@ export default function Profile({ phone }: { phone?: string }) {
                     </button>
                 </div>
             </form>
+            {Object.values(form.errors).map((message) => (
+                <p role="alert" key={message}>
+                    {message}
+                </p>
+            ))}
+            <Verification verified={verified} />
             <Security />
             <Security sessions />
         </div>

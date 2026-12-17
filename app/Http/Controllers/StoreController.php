@@ -6,6 +6,7 @@ use App\Models\Frame;
 use App\Models\Product;
 use App\Shop\Access;
 use App\Shop\Branding;
+use App\Shop\Storefront;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as ImageResponse;
 use Illuminate\Support\Facades\DB;
@@ -30,21 +31,31 @@ class StoreController extends Controller
         ]);
     }
 
-    public function index(): Response
+    public function index(Request $request): Response
     {
-        $featured = Branding::details()['featured'];
-        $frames = Frame::where('active', true)->with(['product', 'media'])->orderBy('id')->get();
-        if ($featured) {
-            $priority = array_flip($featured);
-            $frames = $frames->sortBy(fn ($f) => $priority[$f->id] ?? PHP_INT_MAX)->values();
-        }
+        $frames = function () {
+            $featured = Branding::details()['featured'];
+            $frames = Storefront::locations(Storefront::listings()->orderBy('id')->get());
+            if ($featured) {
+                $priority = array_flip($featured);
+                $frames = $frames->sortBy(fn ($f) => $priority[$f->id] ?? PHP_INT_MAX)->values();
+            }
 
-        return Inertia::render('Store', ['frames' => $frames]);
+            return $frames;
+        };
+
+        // Only a rejected bag change needs a fresh price and stock snapshot.
+        $errors = $request->session()->get('errors');
+
+        return Inertia::render('Store', [
+            'frames' => $errors?->hasAny(['quantity', 'branch_id']) ? Inertia::always($frames) : $frames,
+        ]);
     }
 
     public function listing(Request $r, Product $product): Response
     {
-        $frame = $product->variants()->where('active', true)
+        abort_unless($product->status === 'published', 404);
+        $frame = $product->variants()->where('active', true)->where('available', true)
             ->when($r->filled('sku'), fn ($q) => $q->where('sku', $r->string('sku')->toString()))->firstOrFail();
 
         return $this->show($frame);
@@ -65,21 +76,29 @@ class StoreController extends Controller
 
     public function show(Frame $frame): Response
     {
-        abort_unless($frame->active, 404);
+        abort_unless($frame->active && $frame->available && $frame->product->status === 'published', 404);
 
         return $this->page($frame, false);
     }
 
     private function page(Frame $frame, bool $preview): Response
     {
-        $frame->load('product', 'media');
-        $variants = $frame->product->variants()->when(! $preview, fn ($q) => $q->where('active', true))
-            ->get(['id', 'sku', 'size', 'color', 'finish', 'fit']);
+        $frame->loadMissing('product', 'media');
+        $fields = ['id', 'sku', 'size', 'color', 'finish', 'fit'];
+        $variants = $frame->product->variants()
+            ->when(! $preview, fn ($q) => $q->where('active', true)->where('available', true))
+            ->get($preview ? $fields : [...$fields, 'stock']);
+        if (! $preview) {
+            // Resolve all choices together. Editors' previews never expose other branches' stock.
+            Storefront::locations($variants);
+            $frame->locations = $variants->firstWhere('id', $frame->id)?->locations ?? [];
+        }
 
         return Inertia::render('Product', [
             'frame' => $frame, 'variants' => $variants, 'preview' => $preview,
             'labels' => DB::table('catalog_fields')->pluck('label', 'key'),
-            'finishes' => Frame::where('active', true)->select('color', 'finish as label')->distinct()->orderBy('label')->limit(12)->get(),
+            'finishes' => Frame::where('active', true)->where('available', true)
+                ->whereHas('product', fn ($q) => $q->where('status', 'published'))->select('color', 'finish as label')->distinct()->orderBy('label')->limit(12)->get(),
         ]);
     }
 }

@@ -67,6 +67,7 @@
   transform: translateY(-50%);
 }
 .campaign h1 {
+  color: inherit;
   font-size: 4.815vw;
   line-height: 0.935;
   letter-spacing: -0.045em;
@@ -203,5 +204,96 @@
 @media (prefers-reduced-motion: reduce) {
   .campaign__light {
     display: none;
+  }
+}
+
+/* Let the selected image set the height. The copy scales with the collection
+   even after the page reaches its maximum width. */
+.campaign--showroom {
+  container-type: inline-size;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  background: white;
+  color: var(--cobalt);
+}
+.campaign__scene {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  pointer-events: none;
+}
+.campaign--showroom .campaign__copy {
+  left: 50%;
+  top: 33%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  width: 26%;
+}
+.campaign--showroom h1 {
+  font-size: max(1.32rem, 4cqw);
+  font-weight: 850;
+  line-height: 0.94;
+  letter-spacing: -0.03em;
+  -webkit-text-stroke: 0;
+}
+.campaign--showroom h1.campaign__long {
+  font-size: max(1.05rem, 2.18cqw);
+}
+.campaign--showroom h1 > span {
+  word-spacing: normal;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.campaign--showroom .campaign__cta {
+  background: var(--action);
+  box-shadow: var(--action-rim);
+  margin: max(12px, 1.45cqw) 0 0;
+  min-height: max(44px, 3.7cqw);
+  min-width: max(146px, 16.8cqw);
+  gap: 0.48em;
+  padding: 0.42em 0.9em;
+  font-size: max(0.96rem, 1.62cqw);
+  line-height: 1.15;
+  font-weight: 800;
+  -webkit-text-stroke: 0;
+  letter-spacing: -0.03em;
+}
+.campaign--showroom .campaign__cta:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 5px;
+}
+@container (max-width: 640px) {
+  .campaign--showroom h1 {
+    font-size: 3.35cqw;
+  }
+  .campaign--showroom h1.campaign__long {
+    font-size: 2.3cqw;
+  }
+  .campaign--showroom .campaign__cta {
+    min-width: 0;
+    font-size: clamp(12px, 2.6cqw, 15px);
+    padding-inline: 0.7em;
+    margin-top: 1.4cqw;
+    white-space: nowrap;
+  }
+}
+@media (width < 520px), (max-aspect-ratio: 11/20) {
+  .campaign--showroom .campaign__copy {
+    width: 88%;
+    top: calc(19% + 30px);
+  }
+  .campaign--showroom h1 {
+    font-size: clamp(30px, 9.2cqw, 76px);
+  }
+  .campaign--showroom h1.campaign__long {
+    font-size: 6.2cqw;
+  }
+  .campaign--showroom .campaign__cta {
+    font-size: clamp(16px, 3.85cqw, 26px);
+    min-height: max(45px, 8cqw);
+    padding-inline: 1.26em;
+    margin-top: clamp(14px, 4.8cqw, 32px);
   }
 }

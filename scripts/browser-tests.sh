@@ -34,7 +34,12 @@ trap cleanup_fixture EXIT
 "$pg/pg_ctl" -D "$fixture/data" -l "$fixture/postgres.log" -o "-p $DB_PORT -k $fixture -h ''" start
 createdb -h "$fixture" -U luma -p "$DB_PORT" "$DB_DATABASE"
 php -r 'require "vendor/autoload.php"; $a=require "bootstrap/app.php"; $a->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
-if (storage_path()!==getenv("LARAVEL_STORAGE_PATH") || config("database.connections.pgsql.host")!==getenv("DB_HOST") || config("database.connections.pgsql.database")!=="glass_e2e") exit(1);'
+if (!$a->environment("testing") || storage_path()!==getenv("DB_HOST")."/storage" ||
+    config("database.connections.pgsql.host")!==getenv("DB_HOST") ||
+    config("database.connections.pgsql.database")!=="glass_e2e" || config("mail.default")!=="smtp" ||
+    config("mail.mailers.smtp.host")!=="127.0.0.1" || config("mail.mailers.smtp.url")!=="smtp://127.0.0.1:1113") exit(1);
+$server=Illuminate\Support\Facades\DB::selectOne("select current_database() as db,current_setting(?) as dir",["data_directory"]);
+if ($server->db!=="glass_e2e" || $server->dir!==getenv("DB_HOST")."/data") exit(1);'
 php artisan migrate --seed --no-interaction
 php -r 'require "vendor/autoload.php"; $a=require "bootstrap/app.php"; $a->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 App\Models\User::forceCreate(["role"=>"owner","name"=>"Fixture Owner","email"=>getenv("SHOP_OWNER_EMAIL"),"password"=>getenv("SHOP_OWNER_PASSWORD")]);'
@@ -54,3 +59,5 @@ curl -fsS "$SHOP_URL/up" >/dev/null
 for test in checkouts orders access catalog; do
     node "scripts/$test.mjs"
 done
+php scripts/card-fixture.php
+node scripts/card.mjs

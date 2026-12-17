@@ -1,0 +1,483 @@
+.tile.product-card {
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+  min-width: 0;
+  gap: 0;
+}
+
+/* Static optical rim. No backdrop filters, canvases or moving reflections. */
+.card-studio {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  color: var(--cobalt);
+  border-radius: clamp(22px, 6.8cqw, 28px);
+  border: 3px solid transparent;
+  padding: clamp(10px, 3.2cqw, 20px) 5.4cqw clamp(8px, 2.5cqw, 16px);
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+  background:
+    linear-gradient(white, white) padding-box,
+    repeating-conic-gradient(
+        from -8deg,
+        #eef6ff 0deg,
+        #aec3ec 5deg,
+        #fff 10deg,
+        #789adf 16deg,
+        #deedff 17deg,
+        #fff 23deg,
+        #b2c3e8 27deg,
+        #f9f3ed 31deg,
+        #8eadda 32deg,
+        #bcd0f3 36deg,
+        #eef6ff 43deg
+      )
+      border-box;
+  box-shadow:
+    inset 0 1px 1px 1px white,
+    inset 1px 2px 5px 1px #7792d8a8,
+    inset -1px -4px 3px 0 #9faed877,
+    inset 0 0 16px 8px #b5cbf23d,
+    0 2px 1px #33478a16,
+    0 9px 13px -6px #24396770;
+}
+.card-studio::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: 3px;
+  border: 1px solid #b3c3e98c;
+  border-radius: calc(clamp(22px, 6.8cqw, 28px) - 6px);
+  box-shadow:
+    inset 0 3px 3px #93ade361,
+    1px 1px 1px white;
+}
+.card-brand,
+.card-title,
+.card-sizes,
+.card-size-options,
+.card-colors,
+.card-dots,
+.card-buy,
+.card-guide,
+.card-actions,
+.card-actions button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card-brand,
+.card-title,
+.card-actions,
+.card-colors,
+.card-size-options,
+.card-sizes {
+  flex-wrap: wrap;
+}
+.card-brand,
+.card-title,
+.card-actions {
+  justify-content: space-between;
+}
+.card-brand,
+.card-details,
+.card-actions {
+  padding-inline: 2.2cqw;
+}
+.card-brand {
+  padding-right: 1cqw;
+}
+.card-brand > span {
+  font-size: clamp(24px, 7.45cqw, 40px);
+}
+.save-frame,
+.enlarge-photo {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #a8bde6;
+  border-radius: 50%;
+  color: var(--cobalt);
+  background: linear-gradient(138deg, #eff4ff, white 37%, #f2f6ff 78%, white);
+  box-shadow:
+    inset 0 0 0 2px white,
+    inset 0 -2px 4px #b3c8f9,
+    0 5px 7px -2px #172c7266;
+}
+.save-frame svg {
+  height: 24px;
+  width: 24px;
+}
+.save-frame[aria-pressed='true'],
+.save-frame:enabled:hover {
+  color: var(--rose);
+  border-color: currentColor;
+}
+.save-frame:disabled {
+  opacity: 1;
+  color: var(--ink);
+  background: var(--ice);
+}
+.card-gallery {
+  position: relative;
+  margin-block: 0.4cqw 0.5cqw;
+}
+.card-photo {
+  display: grid;
+  place-items: center;
+  position: relative;
+  height: 48cqw;
+  border-radius: 12px;
+  touch-action: pan-y pinch-zoom;
+}
+/* Keep native lazy image loading everywhere. On touch screens, skipping
+   subtrees added a layout pass to every swipe and size dialog. */
+@media (hover: hover) and (pointer: fine) {
+  .card-photo {
+    content-visibility: auto;
+    contain-intrinsic-block-size: 48cqw;
+  }
+}
+.card-photo :is(img, svg) {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  object-fit: contain;
+}
+.card-photo img {
+  border-radius: 12px;
+}
+.card-dots {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0;
+}
+.card-dots button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.card-dots button::before {
+  content: '';
+  border: 1px solid var(--cobalt);
+  height: 8px;
+  width: 8px;
+  border-radius: 8px;
+}
+.card-dots button:hover::before,
+.card-dots button[aria-pressed='true']::before {
+  background: var(--cobalt);
+}
+.card-dots button[aria-pressed='true']::before {
+  width: 20px;
+}
+.retry-photo {
+  min-height: 44px;
+  width: 100%;
+  font-size: 0.875rem;
+  text-decoration: underline;
+}
+.card-details {
+  flex: 1;
+}
+.card-collection {
+  display: block;
+  text-transform: uppercase;
+  font-size: clamp(0.81rem, 3.7cqw, 1rem);
+  font-weight: 850;
+  letter-spacing: 0.075em;
+}
+.card-title {
+  margin-block: 2px 3px;
+  row-gap: 4px;
+}
+.card-title h3 {
+  color: inherit;
+  font-size: clamp(1.5rem, 8.8cqw, 2.25rem);
+  font-weight: 900;
+  letter-spacing: -0.05em;
+}
+.card-title a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 0.065em;
+  text-underline-offset: 0.08em;
+}
+.card-title strong {
+  font-size: clamp(1rem, 5.6cqw, 1.5rem);
+  font-weight: 850;
+  letter-spacing: -0.035em;
+}
+.card-title del {
+  display: block;
+  text-align: end;
+  font-size: 0.875rem;
+  color: var(--ink);
+  font-weight: 550;
+}
+.card-spec {
+  font-size: clamp(0.875rem, 4.15cqw, 1.075rem);
+  font-weight: 650;
+  line-height: 1.32;
+  color: var(--ink);
+  text-transform: capitalize;
+}
+.card-sizes,
+.card-colors {
+  margin-top: 8px;
+  font-size: 1rem;
+  color: var(--cobalt);
+  font-weight: 700;
+}
+.card-size-options {
+  min-width: 0;
+}
+.card-size-options > span {
+  margin-right: 4px;
+}
+.card-size {
+  position: relative;
+  min-width: 48px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-weight: 700;
+}
+.card-size::before {
+  content: '';
+  position: absolute;
+  inset: 4px 0;
+  border: 1px solid #7183b8;
+  border-radius: 8px;
+}
+.card-size[aria-pressed='true'] {
+  font-weight: 900;
+  background: linear-gradient(white, var(--ice)) center center / calc(100% - 4px) calc(100% - 10px) no-repeat;
+}
+.card-size[aria-pressed='true']::before,
+.card-size:enabled:hover::before {
+  border: 2px solid var(--cobalt);
+}
+.card-size:disabled {
+  color: var(--ink);
+  opacity: 0.78;
+  text-decoration: line-through;
+}
+.card-guide {
+  min-height: 44px;
+  color: var(--cobalt);
+  font-size: clamp(0.875rem, 4cqw, 1rem);
+  font-weight: 750;
+}
+.card-guide:hover,
+.card-actions button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.card-sizes .card-guide {
+  margin-left: auto;
+}
+.card-guide svg {
+  transform: rotate(-45deg);
+  width: 1.45em;
+  height: 1.45em;
+  stroke-width: 1.8;
+}
+.card-colors button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+}
+.card-colors span {
+  width: 32px;
+  height: 32px;
+  border: 1px solid #50648f;
+  border-radius: inherit;
+}
+.card-colors svg {
+  position: absolute;
+  height: 18px;
+  width: 18px;
+  color: var(--ink);
+  background: white;
+  border-radius: 50%;
+  padding: 2px;
+}
+.card-colors button:hover,
+.card-colors [aria-pressed='true'] {
+  border-color: currentColor;
+}
+.card-colors button:disabled::after {
+  content: '';
+  position: absolute;
+  height: 2px;
+  width: 100%;
+  transform: rotate(-45deg);
+  background: var(--ink);
+  box-shadow: 0 1px 0 white;
+}
+.card-skus {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+}
+.card-skus select {
+  background: white;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid currentColor;
+  border-radius: 12px;
+}
+.card-note,
+.card-error {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  font-size: 0.875rem;
+  color: var(--ink);
+}
+.card-error {
+  color: var(--status-err);
+}
+.card-buy {
+  width: 100%;
+  margin-top: 10px;
+  min-height: clamp(46px, 12cqw, 56px);
+  padding: 8px 16px;
+  justify-content: center;
+  gap: 10px;
+  color: white;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--rose), white 8%),
+    var(--rose) 40%,
+    color-mix(in srgb, var(--rose), black 9%)
+  );
+  border: 1px solid color-mix(in srgb, var(--rose), black 9%);
+  font-size: clamp(1rem, 5.4cqw, 1.375rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  border-radius: 999px;
+  box-shadow:
+    inset 0 2px 2px -1px #ffffffd9,
+    inset 0 -2px 2px -1px #67012d70,
+    0 3px 6px -2px color-mix(in srgb, var(--rose), transparent 54%);
+}
+.card-buy svg {
+  width: 1.35em;
+  height: 1.35em;
+  stroke-width: 1.8;
+}
+.card-buy:hover:enabled {
+  background: color-mix(in srgb, var(--rose), black 12%);
+}
+.card-buy:disabled {
+  opacity: 1;
+  background: var(--ice);
+  color: var(--ink);
+  border-color: #8596bf;
+  box-shadow: none;
+}
+.card-actions {
+  margin-top: 4px;
+  color: var(--cobalt);
+}
+.card-actions button {
+  font-size: clamp(0.875rem, 4.1cqw, 1.0625rem);
+  font-weight: 750;
+  min-height: 44px;
+  gap: 6px;
+  letter-spacing: -0.02em;
+}
+.card-actions svg {
+  height: 1.3em;
+  width: 1.3em;
+}
+.card-actions button[aria-pressed='true'] {
+  color: var(--rose);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.product-card button:active:enabled,
+.product-card a:active,
+.card-buy:active:enabled {
+  transform: scale(0.98);
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+@media (hover: hover) {
+  .card-studio:is(:hover, :focus-within)::before {
+    border-color: #758cda;
+  }
+}
+.measure-diagram {
+  max-width: 430px;
+  width: 100%;
+  margin: 1rem auto;
+}
+.measure-list {
+  display: grid;
+  gap: 0.75rem;
+  margin-block: 1rem;
+}
+.measure-list dt {
+  font-weight: 750;
+}
+.enlarge-photo {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+}
+.enlarge-photo:hover {
+  border-color: currentColor;
+}
+.load-model {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  border-radius: 999px;
+  min-height: 44px;
+  color: var(--cobalt);
+  background: white;
+  padding: 8px 16px;
+  border: 1px solid currentColor;
+  font-weight: 750;
+}
+dialog:has(.expanded-photo) {
+  width: min(96vw, 1600px);
+  max-width: 96vw;
+}
+.expanded-photo {
+  display: block;
+  margin: auto;
+  max-height: 76svh;
+  width: 100%;
+  object-fit: contain;
+}
+@media (prefers-reduced-motion: reduce) {
+  .product-card button:active:enabled,
+  .product-card a:active,
+  .card-buy:active:enabled {
+    transform: none;
+  }
+}
+@media (forced-colors: active), (prefers-reduced-transparency: reduce) {
+  .card-studio {
+    border: 2px solid var(--ink);
+    box-shadow: none;
+    background: white;
+  }
+  .card-studio::before {
+    display: none;
+  }
+}

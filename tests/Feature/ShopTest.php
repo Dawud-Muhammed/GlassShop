@@ -23,6 +23,7 @@ class ShopTest extends TestCase
         parent::setUp();
         $this->withoutVite();
         $this->seed();
+        User::factory()->create(['role' => 'owner']);
         $this->frame = Frame::where('sku', 'LU-001')->firstOrFail();
     }
 

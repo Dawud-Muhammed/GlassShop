@@ -21,12 +21,19 @@ class AccountTest extends TestCase
     public function test_guest_can_create_an_account_mid_checkout_and_cannot_choose_a_privileged_role(): void
     {
         $this->seed();
+        User::factory()->create(['role' => 'owner']);
         $frame = Frame::firstOrFail();
         $this->put('/bag/'.$frame->id, ['quantity' => 2]);
         $this->get('/checkout')->assertRedirect('/login');
         $this->get('/register')->assertInertia(fn (Assert $page) => $page->component('Account')->where('register', true));
         $this->post('/register', [
             'name' => 'Sam', 'email' => 'Sample@EXAMPLE.test', 'role' => 'owner', 'is_owner' => true, 'permissions' => ['staff.invite'], 'branch_id' => 1, 'grants' => [['role_id' => 1, 'branch_id' => 1]],
+            'password' => 'synthetic example', 'password_confirmation' => 'synthetic example',
+        ])->assertSessionHasErrors(['role', 'is_owner', 'permissions', 'branch_id', 'grants']);
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', ['email' => 'sample@example.test']);
+        $this->post('/register', [
+            'name' => 'Sam', 'email' => 'Sample@EXAMPLE.test',
             'password' => 'synthetic example', 'password_confirmation' => 'synthetic example',
         ])->assertRedirect('/checkout');
         $this->assertDatabaseHas('users', ['email' => 'sample@example.test', 'role' => 'customer']);

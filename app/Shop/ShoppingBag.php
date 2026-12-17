@@ -18,7 +18,7 @@ class ShoppingBag
         if ($quantity === 0) {
             unset($bag[$frame->id]);
         } else {
-            abort_unless($frame->active, 404);
+            abort_unless($frame->active && $frame->available && $frame->product->status === 'published', 404);
             if ($quantity > $frame->stock) {
                 throw ValidationException::withMessages([
                     'quantity' => "Only {$frame->stock} available for {$frame->name}.",
@@ -36,10 +36,30 @@ class ShoppingBag
     {
         $quantities = $this->request->session()->get('bag', []);
 
-        return Frame::whereKey(array_keys($quantities))->orderBy('id')
+        return Frame::with(['product', 'media'])->whereKey(array_keys($quantities))->orderBy('id')
             ->when($lock, fn ($query) => $query->lockForUpdate())
             ->get()
             ->map(fn (Frame $frame) => ['frame' => $frame, 'quantity' => $quantities[$frame->id]]);
+    }
+
+    /** Only published listings may provide artwork or selectable alternatives. */
+    public function summary(): Collection
+    {
+        $items = $this->items();
+        if ($items->isEmpty()) {
+            return $items;
+        }
+        $frames = Storefront::locations(Storefront::listings()->whereIn('product_id', $items->pluck('frame.product_id'))->orderBy('id')->get());
+        $groups = $frames->groupBy('product_id');
+
+        return $items->map(function ($item) use ($groups) {
+            $f = $item['frame'];
+            $variants = $groups->get($f->product_id, collect());
+            $item['frame'] = $variants->firstWhere('id', $f->id) ?? ['id' => $f->id, 'active' => false, 'stock' => 0, 'name' => 'Unavailable item', 'finish' => '', 'fit' => '', 'price' => 0];
+            $item['variants'] = $variants->map(fn ($v) => $v->only('id', 'finish', 'size', 'fit', 'sku', 'price', 'stock'))->values();
+
+            return $item;
+        });
     }
 
     public function checkout(): array
@@ -95,7 +115,7 @@ class ShoppingBag
         }
 
         foreach ($items as ['frame' => $frame, 'quantity' => $quantity]) {
-            if (! $frame->active || $quantity > $frame->stock) {
+            if (! $frame->active || ! $frame->available || $frame->product->status !== 'published' || $quantity > $frame->stock) {
                 $this->reject("The requested quantity of {$frame->name} is unavailable. Please update your bag.");
             }
         }

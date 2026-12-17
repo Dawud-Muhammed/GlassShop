@@ -1,4 +1,8 @@
-import { Link, router, useForm, usePage } from '@inertiajs/react'
+import { stamp } from '../types'
+import { Link, useForm, usePage } from '@inertiajs/react'
+import { FormFeedback } from '../components/ui/FormFeedback'
+import { useFilter } from '../components/ui/useFilter'
+import { useUnsavedChanges } from '../components/ui/useUnsavedChanges'
 import { useState, type FormEvent } from 'react'
 import { ArrowRightLeft, Boxes, SlidersHorizontal } from 'lucide-react'
 import { ShopHead } from '../components/ShopHead'
@@ -94,11 +98,13 @@ function EditStock({
         destination_id: '',
     })
     const type = form.data.type
+    useUnsavedChanges(form.isDirty)
     return (
         <form
             className="stack"
             onSubmit={(e) => {
                 e.preventDefault()
+                if (form.processing) return
                 form.post(transfer ? '/admin/transfers' : '/admin/inventory', {
                     preserveScroll: true,
                     onSuccess: close,
@@ -108,11 +114,16 @@ function EditStock({
             <h3>
                 {transfer ? 'Request transfer' : 'Record stock'} · {row.sku}
             </h3>
+            <p>
+                {row.physical} physical · {row.reserved} reserved · {row.unavailable} unavailable ·{' '}
+                {row.available} available
+            </p>
             <div className="grid-fields">
                 {transfer ? (
                     <label>
                         Send to
                         <select
+                            name="destination_id"
                             required
                             value={form.data.destination_id}
                             onChange={(e) => form.setData('destination_id', e.target.value)}
@@ -129,6 +140,7 @@ function EditStock({
                     <label>
                         Movement
                         <select
+                            name="type"
                             value={type}
                             onChange={(e) =>
                                 form.setData({
@@ -155,6 +167,7 @@ function EditStock({
                           ? 'Alert at or below'
                           : 'Quantity'}
                     <input
+                        name="quantity"
                         required
                         type="number"
                         min={
@@ -173,6 +186,7 @@ function EditStock({
                     <label>
                         Supplier
                         <select
+                            name="supplier_id"
                             value={form.data.supplier_id}
                             onChange={(e) => form.setData('supplier_id', e.target.value)}
                         >
@@ -189,6 +203,7 @@ function EditStock({
                     <label>
                         Original movement ID
                         <input
+                            name="correction_id"
                             type="number"
                             min="1"
                             required
@@ -201,6 +216,7 @@ function EditStock({
                     <label>
                         Purchase or count reference
                         <input
+                            name="reference"
                             required
                             maxLength={100}
                             value={form.data.reference}
@@ -211,6 +227,7 @@ function EditStock({
                 <label>
                     Reason
                     <input
+                        name="reason"
                         required
                         maxLength={300}
                         value={form.data.reason}
@@ -218,11 +235,16 @@ function EditStock({
                     />
                 </label>
             </div>
+            <FormFeedback
+                busy={form.processing}
+                errors={form.errors}
+                pending={transfer ? 'Requesting transfer…' : 'Recording movement…'}
+            />
             <div className="actions">
                 <button className="btn" disabled={form.processing}>
                     {transfer ? 'Request transfer' : 'Save movement'}
                 </button>
-                <button type="button" className="btn secondary" onClick={close}>
+                <button type="button" className="btn secondary" disabled={form.processing} onClick={close}>
                     Close
                 </button>
             </div>
@@ -247,7 +269,9 @@ function TransferRow({ t }: { t: Transfer }) {
     const form = useForm({ branch_id: w!.branch_id, quantity: '', reason: '', action: '' })
     function submit(e: FormEvent<HTMLFormElement>) {
         e.preventDefault()
-        const action = ((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement).value
+        const trigger = (e.nativeEvent as SubmitEvent).submitter
+        if (form.processing || !(trigger instanceof HTMLButtonElement)) return
+        const action = trigger.value
         form.transform((data) => ({ ...data, action }))
         form.post('/admin/transfers/' + t.id, { preserveScroll: true, onSuccess: () => form.reset() })
     }
@@ -272,6 +296,7 @@ function TransferRow({ t }: { t: Transfer }) {
                                 ? 'Additional units found (remaining shortage will be written off)'
                                 : 'Units received'}
                             <input
+                                name="quantity"
                                 type="number"
                                 required
                                 min="0"
@@ -284,11 +309,13 @@ function TransferRow({ t }: { t: Transfer }) {
                     <label>
                         Notes (required to cancel, reject or reconcile)
                         <input
+                            name="reason"
                             maxLength={300}
                             value={form.data.reason}
                             onChange={(e) => form.setData('reason', e.target.value)}
                         />
                     </label>
+                    <FormFeedback busy={form.processing} errors={form.errors} pending="Updating transfer…" />
                     <div className="actions">
                         {allowed.map((a) => (
                             <button
@@ -304,6 +331,44 @@ function TransferRow({ t }: { t: Transfer }) {
                 </form>
             )}
         </article>
+    )
+}
+
+function StockFilter({ q, filter }: Pick<Props, 'q' | 'filter'>) {
+    const query = useFilter('/admin/inventory')
+    return (
+        <form
+            className="grid-fields"
+            key={q + filter}
+            onSubmit={(e) => {
+                e.preventDefault()
+                query.apply(Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>)
+            }}
+        >
+            <label>
+                Find a variant
+                <input name="q" defaultValue={q} placeholder="Name, SKU, barcode or finish" />
+            </label>
+            <label>
+                View
+                <select name="filter" defaultValue={filter}>
+                    <option value="all">All variants</option>
+                    <option value="available">Available</option>
+                    <option value="reserved">Reserved</option>
+                    <option value="low">Low stock</option>
+                    <option value="archived">Archived</option>
+                </select>
+            </label>
+            <div className="actions">
+                <button className="btn" disabled={!!query.pending}>
+                    Filter
+                </button>
+                <Link className="under" href="/admin/inventory">
+                    Reset
+                </Link>
+            </div>
+            <FormFeedback busy={!!query.pending} pending="Finding variants…" errors={query.errors} />
+        </form>
     )
 }
 
@@ -337,38 +402,7 @@ export default function Inventory({
                     </a>
                 </div>
             </div>
-            <form
-                className="grid-fields"
-                key={q + filter}
-                onSubmit={(e) => {
-                    e.preventDefault()
-                    router.get(
-                        '/admin/inventory',
-                        Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>,
-                    )
-                }}
-            >
-                <label>
-                    Find a variant
-                    <input name="q" defaultValue={q} placeholder="Name, SKU, barcode or finish" />
-                </label>
-                <label>
-                    View
-                    <select name="filter" defaultValue={filter}>
-                        <option value="all">All variants</option>
-                        <option value="available">Available</option>
-                        <option value="reserved">Reserved</option>
-                        <option value="low">Low stock</option>
-                        <option value="archived">Archived</option>
-                    </select>
-                </label>
-                <div className="actions">
-                    <button className="btn">Filter</button>
-                    <Link className="under" href="/admin/inventory">
-                        Reset
-                    </Link>
-                </div>
-            </form>
+            <StockFilter q={q} filter={filter} />
             {edit && (
                 <details className="panel">
                     <summary>Suppliers ({suppliers.length})</summary>
@@ -376,6 +410,7 @@ export default function Inventory({
                         className="grid-fields"
                         onSubmit={(e) => {
                             e.preventDefault()
+                            if (supplier.processing) return
                             supplier.post('/admin/suppliers', {
                                 preserveScroll: true,
                                 onSuccess: () => supplier.reset(),
@@ -385,6 +420,7 @@ export default function Inventory({
                         <label>
                             Supplier name
                             <input
+                                name="name"
                                 required
                                 value={supplier.data.name}
                                 onChange={(e) => supplier.setData('name', e.target.value)}
@@ -393,6 +429,7 @@ export default function Inventory({
                         <label>
                             Contact
                             <input
+                                name="contact"
                                 value={supplier.data.contact}
                                 onChange={(e) => supplier.setData('contact', e.target.value)}
                             />
@@ -400,6 +437,11 @@ export default function Inventory({
                         <button className="btn secondary" disabled={supplier.processing}>
                             Add supplier
                         </button>
+                        <FormFeedback
+                            busy={supplier.processing}
+                            errors={supplier.errors}
+                            pending="Adding supplier…"
+                        />
                     </form>
                     {suppliers.map((s) => (
                         <p key={s.id}>
@@ -511,8 +553,8 @@ export default function Inventory({
                         <table>
                             <thead>
                                 <tr>
-                                    <th>ID · Time (EAT)</th>
-                                    <th>SKU</th>
+                                    <th>ID · Time</th>
+                                    <th>Variant · Current SKU</th>
                                     <th>Movement</th>
                                     <th>Δ Physical</th>
                                     <th>Δ Reserved</th>
@@ -527,9 +569,11 @@ export default function Inventory({
                                     <tr key={m.id}>
                                         <td>
                                             #{m.id}
-                                            <small>{m.created_at}</small>
+                                            <small>{stamp(m.created_at)}</small>
                                         </td>
-                                        <td>{m.sku}</td>
+                                        <td>
+                                            #{m.frame_id} · {m.sku}
+                                        </td>
                                         <td>
                                             {m.type} · {m.quantity}
                                             {m.correction_id && <small>Corrects #{m.correction_id}</small>}

@@ -7,6 +7,7 @@ use App\Shop\Access;
 use App\Shop\Activity;
 use App\Shop\Grants;
 use App\Shop\Inventory;
+use App\Shop\Region;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -202,6 +203,8 @@ final class AccessController extends Controller
             } else {
                 $id = DB::table('roles')->insertGetId($data + ['created_at' => now(), 'updated_at' => now()]);
             }
+            // Existing installations can add a newly introduced permission on the first authorized grant.
+            DB::table('permissions')->insertOrIgnore(array_map(fn ($key) => ['key' => $key], $keys));
             DB::table('role_permissions')->insert(array_map(fn ($key) => ['role_id' => $id, 'permission' => $key], $keys));
             $members = DB::table('branch_roles')->where('role_id', $id)->get();
             foreach ($members->pluck('branch_id')->push($branch)->unique() as $affected) {
@@ -233,7 +236,7 @@ final class AccessController extends Controller
             if ($action === 'update') {
                 $data = $request->validate(['name' => 'required|string|max:100', 'phone' => 'nullable|string|max:32']);
                 $member->name = $data['name'];
-                $member->phone = $data['phone'] ?? null;
+                $member->phone = isset($data['phone']) ? Region::phone($data['phone']) : null;
                 $member->save();
             } else {
                 if ($action === 'suspend') {

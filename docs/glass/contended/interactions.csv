@@ -1,0 +1,105 @@
+mode,profile,action,event,n,browser_entries,p50_ms,p95_ms,budget_ms,status,individual_estimates_when_n_below_30
+before,desktop,Hover,pointerover,300,134,21,312,100,over,
+before,desktop,Leave,pointerout,259,95,17,120,100,over,
+before,desktop,Category focus,focusin,33,0,45,126,100,over,
+before,desktop,Press,pointerdown,33,33,120,392,100,over,
+before,desktop,Release,pointerup,33,33,120,392,100,over,
+before,desktop,Category,click,33,33,120,392,100,over,
+before,desktop,Search key,keydown,72,58,88,384,100,over,
+before,desktop,Search input,input,72,55,56,376,100,over,
+before,desktop,Size guide,click,41,41,240,560,100,over,
+before,desktop,Guide Escape,keydown,41,41,200,504,100,over,
+before,desktop,Quick view,click,3,3,,,100,few,216 400 656
+before,desktop,Compare choice,click,3,3,,,100,few,56 240 88
+before,desktop,Favorite,click,3,3,,,100,few,48 448 64
+before,desktop,Bag feedback,click,3,3,,,100,few,40 176 96
+enhanced,desktop,Hover,pointerover,271,110,16,208,100,over,
+enhanced,desktop,Leave,pointerout,229,68,16,80,100,estimate,
+enhanced,desktop,Category focus,focusin,33,0,37,81,100,estimate,
+enhanced,desktop,Press,pointerdown,33,33,152,472,100,over,
+enhanced,desktop,Release,pointerup,33,33,152,464,100,over,
+enhanced,desktop,Category,click,33,33,152,464,100,over,
+enhanced,desktop,Search key,keydown,72,72,128,528,100,over,
+enhanced,desktop,Search input,input,72,72,112,392,100,over,
+enhanced,desktop,Size guide,click,41,41,216,496,100,over,
+enhanced,desktop,Guide Escape,keydown,41,41,208,440,100,over,
+enhanced,desktop,Quick view,click,3,3,,,100,few,216 512 984
+enhanced,desktop,Compare choice,click,3,3,,,100,few,112 448 296
+enhanced,desktop,Favorite,click,3,3,,,100,few,168 880 616
+enhanced,desktop,Bag feedback,click,3,3,,,100,few,80 216 600
+light,desktop,Hover,pointerover,279,103,16,104,100,over,
+light,desktop,Leave,pointerout,238,62,16,40,100,estimate,
+light,desktop,Category focus,focusin,33,0,29,37,100,estimate,
+light,desktop,Press,pointerdown,33,33,80,160,100,over,
+light,desktop,Release,pointerup,33,33,80,160,100,over,
+light,desktop,Category,click,33,33,80,160,100,over,
+light,desktop,Search key,keydown,72,71,64,232,100,over,
+light,desktop,Search input,input,72,71,48,160,100,over,
+light,desktop,Size guide,click,41,41,128,240,100,over,
+light,desktop,Guide Escape,keydown,41,41,152,264,100,over,
+light,desktop,Quick view,click,3,3,,,100,few,128 176 280
+light,desktop,Compare choice,click,3,3,,,100,few,88 72 96
+light,desktop,Favorite,click,3,3,,,100,few,64 80 88
+light,desktop,Bag feedback,click,3,3,,,100,few,56 56 56
+auto,desktop,Hover,pointerover,286,103,16,136,100,over,
+auto,desktop,Leave,pointerout,245,64,16,40,100,estimate,
+auto,desktop,Category focus,focusin,33,0,30,55,100,estimate,
+auto,desktop,Press,pointerdown,33,33,88,160,100,over,
+auto,desktop,Release,pointerup,33,33,88,160,100,over,
+auto,desktop,Category,click,33,33,88,160,100,over,
+auto,desktop,Search key,keydown,72,69,40,232,100,over,
+auto,desktop,Search input,input,72,67,40,208,100,over,
+auto,desktop,Size guide,click,41,41,168,280,100,over,
+auto,desktop,Guide Escape,keydown,41,41,160,296,100,over,
+auto,desktop,Quick view,click,3,3,,,100,few,144 336 136
+auto,desktop,Compare choice,click,3,3,,,100,few,72 56 48
+auto,desktop,Favorite,click,3,3,,,100,few,88 128 48
+auto,desktop,Bag feedback,click,3,3,,,100,few,72 56 40
+before,phone,Category focus,focusin,33,0,155,576,100,over,
+before,phone,Press,pointerdown,33,32,200,624,100,over,
+before,phone,Release,pointerup,33,33,200,624,100,over,
+before,phone,Category,click,33,33,216,624,100,over,
+before,phone,Search key,keydown,72,69,64,736,100,over,
+before,phone,Search input,input,72,65,48,528,100,over,
+before,phone,Size guide,click,41,41,280,912,100,over,
+before,phone,Guide Escape,keydown,41,41,240,768,100,over,
+before,phone,Quick view,click,3,3,,,100,few,256 216 248
+before,phone,Compare choice,click,3,3,,,100,few,104 112 128
+before,phone,Favorite,click,3,3,,,100,few,112 136 96
+before,phone,Bag feedback,click,3,3,,,100,few,632 176 256
+enhanced,phone,Category focus,focusin,33,0,56,486,100,over,
+enhanced,phone,Press,pointerdown,35,35,112,1544,100,over,
+enhanced,phone,Release,pointerup,33,33,120,1544,100,over,
+enhanced,phone,Category,click,33,33,128,2064,100,over,
+enhanced,phone,Search key,keydown,72,72,48,328,100,over,
+enhanced,phone,Search input,input,72,72,32,168,100,over,
+enhanced,phone,Size guide,click,41,41,512,1944,100,over,
+enhanced,phone,Guide Escape,keydown,41,41,344,1128,100,over,
+enhanced,phone,Quick view,click,3,3,,,100,few,2968 392 376
+enhanced,phone,Compare choice,click,3,3,,,100,few,1640 320 392
+enhanced,phone,Favorite,click,3,3,,,100,few,1296 248 264
+enhanced,phone,Bag feedback,click,3,3,,,100,few,1752 232 216
+light,phone,Category focus,focusin,34,0,73,276,100,over,
+light,phone,Press,pointerdown,36,36,112,336,100,over,
+light,phone,Release,pointerup,34,34,128,600,100,over,
+light,phone,Category,click,34,34,152,600,100,over,
+light,phone,Search key,keydown,72,72,40,120,100,over,
+light,phone,Search input,input,72,72,32,104,100,over,
+light,phone,Size guide,click,41,41,280,448,100,over,
+light,phone,Guide Escape,keydown,41,41,176,288,100,over,
+light,phone,Quick view,click,3,3,,,100,few,416 272 248
+light,phone,Compare choice,click,3,3,,,100,few,312 192 264
+light,phone,Favorite,click,3,3,,,100,few,264 280 344
+light,phone,Bag feedback,click,3,3,,,100,few,256 328 152
+auto,phone,Category focus,focusin,33,0,41,85,100,estimate,
+auto,phone,Press,pointerdown,35,34,88,176,100,over,
+auto,phone,Release,pointerup,33,33,88,136,100,over,
+auto,phone,Category,click,33,33,88,136,100,over,
+auto,phone,Search key,keydown,72,72,32,88,100,within,
+auto,phone,Search input,input,72,72,24,64,100,within,
+auto,phone,Size guide,click,41,41,360,1072,100,over,
+auto,phone,Guide Escape,keydown,41,41,224,640,100,over,
+auto,phone,Quick view,click,3,3,,,100,few,1232 312 272
+auto,phone,Compare choice,click,3,3,,,100,few,688 200 248
+auto,phone,Favorite,click,3,3,,,100,few,720 208 184
+auto,phone,Bag feedback,click,3,3,,,100,few,424 168 152

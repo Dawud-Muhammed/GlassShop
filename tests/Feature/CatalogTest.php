@@ -134,15 +134,40 @@ class CatalogTest extends TestCase
         $this->assertSame(1920, getimagesize(Storage::disk('local')->path('catalog/'.$asset->asset))[0]);
         $customer = User::factory()->create();
         $this->actingAs($customer)->get($image)->assertNotFound();
+        $this->get($image.'?w=480')->assertNotFound();
         $this->actingAs($this->owner);
         $this->publish($product);
         $this->actingAs($customer)->get($image)->assertOk();
+        $this->assertSame([1920, 480], $asset->dimensions);
+        $scaled = $this->get($image.'?w=480')->assertOk()->assertHeader('Content-Type', 'image/webp');
+        $this->assertSame([480, 120], array_slice(getimagesize($scaled->getFile()->getPathname()), 0, 2));
         $this->actingAs($this->owner);
         $this->post($url, $data)->assertSessionHasErrors('media');
         $data['previous'] = $frame->media->pluck('asset')->join(',');
         unset($photo['file']);
         $this->post($url, $data + ['media' => [['id' => $asset->id, ...$photo, 'alt' => 'Edited']]])->assertSessionHasNoErrors();
         $this->assertSame('Edited', $frame->media()->sole()->alt);
+    }
+
+    public function test_accessories_omit_frame_measurements_and_stale_currency_is_rejected(): void
+    {
+        $field = DB::table('catalog_fields')->where('key', 'category')->sole();
+        $this->post('/admin/catalog/fields', ['branch_id' => $this->branch, 'id' => $field->id, 'label' => $field->label, 'choices' => [...json_decode($field->choices, true), 'Accessories']])->assertSessionHasNoErrors();
+        $data = [...$this->payload(), 'category' => 'Accessories', 'silhouette' => null, 'prescription' => true];
+        unset($data['variants'][0]['lens_width'],$data['variants'][0]['bridge_width'],$data['variants'][0]['temple_length']);
+        $this->post('/admin/catalog', $data + ['currency' => 'USD'])->assertSessionHasErrors('currency');
+        $this->assertDatabaseCount('products', 0);
+        $this->post('/admin/catalog', $data + ['currency' => 'ETB', 'precision' => 2])->assertSessionHasNoErrors();
+        $product = Product::sole();
+        $this->publish($product);
+        $this->assertFalse($product->prescription);
+        foreach ($product->variants as $variant) {
+            $this->assertSame('', $variant->fit);
+            $this->assertNull($variant->lens_width);
+            $this->assertNull($variant->bridge_width);
+            $this->assertNull($variant->temple_length);
+        }
+        $this->get('/products/test-model')->assertOk();
     }
 
     public function test_settings_apply_immediately_and_brand_images_are_guarded(): void
@@ -153,7 +178,7 @@ class CatalogTest extends TestCase
         $this->assertSame('GlassShop', $this->get('/')->inertiaProps('shop.name'));
         $this->post('/admin/branding', $data + ['logo' => UploadedFile::fake()->createWithContent('logo.png', $png), 'icon' => UploadedFile::fake()->createWithContent('icon.png', $png)])->assertSessionHasNoErrors();
         $this->post('/admin/settings/content', ['branch_id' => $this->branch, 'hero' => ['Look', 'at', 'this'], 'delivery_enabled' => false, 'about' => 'Our shop'])->assertSessionHasNoErrors();
-        $shop = $this->get('/about')->assertSee('<title inertia>Frame &amp; Lens</title>', false)->inertiaProps('shop');
+        $shop = $this->get('/about')->assertSee('<title inertia>About · Frame &amp; Lens</title>', false)->inertiaProps('shop');
         $this->assertFalse($shop['delivery_enabled']);
         $this->assertSame('Our shop', $shop['about']);
         $this->assertSame('Look', $shop['hero'][0]);

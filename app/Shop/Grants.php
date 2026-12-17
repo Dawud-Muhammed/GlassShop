@@ -3,6 +3,7 @@
 namespace App\Shop;
 
 use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 final class Grants
@@ -11,6 +12,19 @@ final class Grants
     public static function lock(): void
     {
         DB::select('SELECT pg_advisory_xact_lock(97246137)');
+    }
+
+    // Acquire before branch or order locks. Concurrent readers may proceed but
+    // role edits and account suspension must serialize with the entire write.
+    public static function lockActor(Request $request, bool $exclusive = false): User
+    {
+        DB::select('SELECT pg_advisory_xact_lock_shared(97246137)');
+        $actor = $request->user();
+        $user = User::whereKey($actor->id)->lock($exclusive)->firstOrFail();
+        abort_if($user->suspended_at || $user->role !== $actor->role ||
+            (int) $user->session_version !== $request->session()->get('session_version', 0), 403);
+
+        return $user;
     }
 
     public static function roleKeys(int $id): array
@@ -72,6 +86,6 @@ final class Grants
         $actor = User::find($invite->inviter_id);
         $expected = json_decode($invite->grants, true);
 
-        return $actor && $expected && self::snapshot($actor,$expected) == $expected;
+        return $actor && $expected && self::snapshot($actor, $expected) == $expected;
     }
 }

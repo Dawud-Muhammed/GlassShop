@@ -7,6 +7,8 @@ use App\Models\Frame;
 use App\Models\Order;
 use App\Models\User;
 use App\Shop\Activity;
+use App\Shop\Branding;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -155,6 +157,9 @@ class AdminTest extends TestCase
 
     private function sale(int $branch, int $total, string $time): void
     {
+        // Fixture arguments are branch-local times, including the one-second midnight boundary.
+        $time = CarbonImmutable::parse($time, Branding::details($branch)['time_zone'])
+            ->setTimezone(config('app.timezone'))->toDateTimeString();
         $order = Order::forceCreate([
             'branch_id' => $branch, 'user_id' => User::factory()->create()->id, 'number' => 'LU-'.Str::random(6),
             'checkout_token' => Str::uuid(), 'name' => 'Synthetic', 'phone' => '0900000000',
@@ -204,9 +209,9 @@ class AdminTest extends TestCase
         $this->actingAs(User::factory()->create())->post('/notifications/read', ['id' => $id])->assertNotFound();
         $this->actingAs($staff)->get('/notifications')->assertOk()->assertSee('Order ready')->assertDontSee('Another branch');
         $this->post('/notifications/read', ['id' => $id])->assertRedirect();
-        $this->assertSame(0,$this->get('/notifications')->inertiaProps('unread'));
-        DB::table('branch_roles')->where('user_id',$staff->id)->delete();
-        $this->assertSame(0,$this->get('/notifications')->inertiaProps('records.total'));
+        $this->assertSame(0, $this->get('/notifications')->inertiaProps('unread'));
+        DB::table('branch_roles')->where('user_id', $staff->id)->delete();
+        $this->assertSame(0, $this->get('/notifications')->inertiaProps('records.total'));
         (new SendUpdate($id))->handle();
         Mail::assertNothingSent();
     }

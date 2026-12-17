@@ -23,9 +23,19 @@ export type User = {
     role: 'owner' | 'staff' | 'customer'
 }
 
-export type BagItem = { frame: Frame; quantity: number }
+export type BagItem = {
+    frame: Frame
+    quantity: number
+    variants?: Pick<
+        import('./catalog').Variant,
+        'id' | 'sku' | 'finish' | 'fit' | 'size' | 'price' | 'stock'
+    >[]
+}
 
 export type Shared = {
+    saved: number[]
+    preferredBranch: number | null
+    bagItems: BagItem[]
     shop: import('./catalog').Shop
     workspace: {
         branch_id: number | null
@@ -43,12 +53,7 @@ export type Shared = {
     errors: Record<string, string>
 }
 
-const formatter = new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-})
-
-export const money = (value: number) => 'ETB ' + formatter.format(value / 100)
+export * from './region'
 
 export type FaceWidth = 'narrow' | 'medium' | 'wide'
 

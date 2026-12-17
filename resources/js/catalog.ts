@@ -1,6 +1,6 @@
 import { parseFit, type ParsedFit, type Frame } from './types'
 
-export type Shop = {
+export type Shop = import('./business').BusinessSettings & {
     name: string
     logoUrl: string | null
     iconUrl: string | null
@@ -24,6 +24,7 @@ export type Shop = {
 export type Asset = {
     id: number
     asset: string
+    dimensions?: [number, number] | null
     kind: 'photo' | 'model' | 'video'
     cover: boolean
     view: 'front' | 'side' | 'rear' | 'detail'
@@ -64,7 +65,7 @@ export type Variant = Frame & {
     available: boolean
     media: Asset[]
 }
-export type Listing = Variant & { product: Product }
+export type Listing = Variant & { product: Product; locations?: { id: number; name: string }[] }
 export type ManagedVariant = Variant & { cost?: number | null; branch_units?: number }
 export type ManagedProduct = Product & { variants: ManagedVariant[] }
 

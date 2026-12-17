@@ -2,13 +2,26 @@
   /* GlassShop palette */
   --white: #fff;
   --ice: #f3f6ff;
-  --cobalt: #123cdc;
-  --cobalt-dark: #0628af;
-  --rose: #e7194d;
-  --rose-dark: #cc0d40;
-  --metal: #092bb9 url('/hero/metallic-blue.webp') center / cover;
+  --cobalt: #101dc4;
+  --cobalt-dark: #10188f;
+  --rose: #cc0b40;
+  --rose-dark: #ac0634;
+  --surface: #fff;
+  --glass: linear-gradient(165deg, #fff 12%, #f3f7ff 45%, #fff 78%);
+  --rim: #a5b6e2;
+  --glass-highlight: inset 0 2px 2px #fff, inset 1px -2px 3px #a1b7e37a, inset -2px 1px 5px #bfd0ef80;
+  --glass-shadow: 0 5px 9px -4px #1d357044, 0 12px 22px -15px #26368752;
+  --glass-edge: var(--glass-highlight), var(--glass-shadow);
+  --action: linear-gradient(
+    168deg,
+    color-mix(in srgb, var(--rose), #ff4566 16%),
+    var(--rose) 55%,
+    var(--rose-dark)
+  );
+  --action-rim: inset 0 2px 3px #ffffff6b, inset 0 -2px 3px #5c002026, 0 4px 8px -4px #90143a57;
+  --focus-ring: 3px solid var(--cobalt);
 
-  --ink: #061953;
+  --ink: #101b74;
   --ink-4: var(--ice);
   --ink-8: #e8eeff;
   --ink-12: #d7e0fc;
@@ -54,7 +67,7 @@
   --space-16: 112px;
 
   /* Layout Grid */
-  --container-max: 1440px;
+  --container-max: 1320px;
   --gutter: clamp(16px, 4.65vw, 88px);
 
   --radius-pill: 999px;
@@ -69,9 +82,9 @@
 
   /* Motion Tokens */
   --dur-fast: 120ms;
-  --dur-base: 240ms;
-  --dur-slow: 480ms;
-  --dur-epic: 900ms;
+  --dur-base: 150ms;
+  --dur-slow: 160ms;
+  --dur-epic: 160ms;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-inout: cubic-bezier(0.65, 0, 0.35, 1);
 }

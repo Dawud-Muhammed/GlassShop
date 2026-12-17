@@ -47,13 +47,21 @@ class AccountLink extends Notification implements ShouldBeEncrypted, ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        $shop = Branding::details()['name'];
+        $settings = Branding::details();
+        $prefs = Branding::mail();
+        $shop = $settings['name'];
+        $intro = $prefs[$this->invitation ? 'invite_intro' : 'reset_intro'];
         $title = $this->invitation ? 'Activate your staff account' : 'Reset your password';
         // Fragment identifiers stay out of access logs and referrer headers.
         $url = rtrim(config('app.url'), '/').($this->invitation ? '/staff/activate' : '/reset-password').'#'.$this->token;
         $copy = $this->invitation ? 'You have been invited to join the shop team. Use this email address and choose a password within 24 hours.' : 'Use this email address to choose a new password within one hour.';
 
-        return (new MailMessage)->from(config('mail.from.address'), $shop)
-            ->subject("$shop · $title")->view('mail.account', compact('shop', 'title', 'copy', 'url'));
+        $message = (new MailMessage)->from(config('mail.from.address'), $prefs['sender'] ?: $shop)
+            ->subject("$shop · $title")->view('mail.account', compact('shop', 'settings', 'title', 'copy', 'intro', 'url'));
+        if ($prefs['reply_to']) {
+            $message->replyTo($prefs['reply_to']);
+        }
+
+        return $message;
     }
 }

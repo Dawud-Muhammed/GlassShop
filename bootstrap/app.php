@@ -2,7 +2,9 @@
 
 use App\Http\Middleware\CurrentSession;
 use App\Http\Middleware\CustomerOnly;
+use App\Http\Middleware\DiscoveryHeaders;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\SetupPrivacy;
 use App\Http\Middleware\StaffOnly;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -16,7 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [CurrentSession::class, HandleInertiaRequests::class]);
+        $middleware->prepend(DiscoveryHeaders::class);
+        $middleware->web(append: [CurrentSession::class, SetupPrivacy::class, HandleInertiaRequests::class]);
         $middleware->alias(['staff' => StaffOnly::class, 'customer' => CustomerOnly::class]);
         $middleware->redirectGuestsTo(fn (Request $r) => $r->is('admin', 'admin/*') ? '/staff/login' : '/login');
         $middleware->redirectUsersTo(fn (Request $r) => $r->user()?->role === 'customer' ? '/' : '/admin');

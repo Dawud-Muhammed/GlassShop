@@ -1,0 +1,12 @@
+{
+  "mode": "light",
+  "reason": "override",
+  "images": [
+    "/hero/showroom.webp"
+  ],
+  "viewport": 1440,
+  "viewportHeight": 2250,
+  "photos": 12,
+  "height": 3563,
+  "count": 12
+}

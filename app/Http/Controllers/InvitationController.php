@@ -7,6 +7,7 @@ use App\Notifications\AccountLink;
 use App\Shop\Access;
 use App\Shop\Activity;
 use App\Shop\Grants;
+use App\Shop\Region;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -42,7 +43,7 @@ class InvitationController extends Controller
             }
             $token = bin2hex(random_bytes(32));
             $id = DB::table('invitations')->insertGetId([
-                'email' => $email, 'name' => $data['name'], 'phone' => $data['phone'], 'branch_id' => $branch, 'inviter_id' => $request->user()->id,
+                'email' => $email, 'name' => $data['name'], 'phone' => Region::phone($data['phone']), 'branch_id' => $branch, 'inviter_id' => $request->user()->id,
                 'grants' => json_encode($rows), 'digest' => hash('sha256', $token), 'expires_at' => now()->addDay(), 'created_at' => now(), 'updated_at' => now(),
             ]);
             foreach (collect($rows)->groupBy('branch_id') as $location => $local) {
@@ -106,6 +107,6 @@ class InvitationController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect('/admin')->with('success','Your staff account is ready.');
+        return redirect('/admin')->with('success', 'Your staff account is ready.');
     }
 }

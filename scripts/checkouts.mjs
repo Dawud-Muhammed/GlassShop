@@ -41,7 +41,7 @@ try {
     await owner.fill('#password', process.env.SHOP_OWNER_PASSWORD)
     await owner.click('form button[type=submit]')
     await owner.waitForURL('**/admin')
-    for (const width of process.env.QUICK ? [] : [1440, 390]) {
+    for (const width of process.env.QUICK ? [] : [1440, 820, 390]) {
         await owner.setViewportSize({ width, height: width === 390 ? 844 : 900 })
         for (const path of [
             'admin',
@@ -51,6 +51,9 @@ try {
             'admin/orders',
             'admin/settings',
             'admin/catalog',
+            'admin/customers',
+            'admin/activity',
+            'admin/discovery',
             'admin/payments',
             'account',
             'notifications',
@@ -96,7 +99,7 @@ try {
             const updated = p.waitForResponse(
                 (r) => r.url().includes('/bag/') && r.request().method() === 'PUT',
             )
-            await p.locator('.tile').filter({ hasText: 'Rift' }).locator('.tile-reserve-link').click()
+            await p.locator('.tile').filter({ hasText: 'Rift' }).locator('.card-buy').click()
             await updated
             await p.locator('a[href="/checkout"]:visible').first().click()
             await p.waitForURL('**/login')
@@ -108,6 +111,14 @@ try {
             await p.fill('#password_confirmation', pw)
             await p.click('form button[type=submit]')
             await p.waitForURL('**/checkout')
+            for (const w of width === 1440 ? [1440, 820] : [390]) {
+                await p.setViewportSize({ width: w, height: w === 390 ? 844 : 900 })
+                await p.locator('main h1').first().waitFor()
+                assert(
+                    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+                    'Checkout ' + w,
+                )
+            }
             const checkout = await props(p, '/checkout')
             assert.equal(checkout.items[0].quantity, 1)
             const data = {
