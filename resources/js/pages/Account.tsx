@@ -7,7 +7,7 @@ import { copy } from '../copy'
 import type { Shared } from '../types'
 
 export default function Account({ register, staff = false }: { register: boolean; staff?: boolean }) {
-    const { bagCount, shop } = usePage<Shared>().props
+    const { bagCount, shop, hostedDemo } = usePage<Shared>().props
     const { data, setData, errors, processing, post, reset } = useForm({
         name: '',
         email: '',
@@ -46,6 +46,12 @@ export default function Account({ register, staff = false }: { register: boolean
                             <span aria-hidden="true">.</span>
                         </h1>
                         {staff && <p className="small muted">For invited staff and shop owners.</p>}
+                        {hostedDemo && !staff && (
+                            <p className="small muted">
+                                Demo shop. Use a fictional name, a test email and a unique password. Email
+                                delivery is disabled.
+                            </p>
+                        )}
                         {!staff && bagCount > 0 && (
                             <p className="auth-bag-note small">
                                 <ShoppingCart size={17} />
@@ -135,7 +141,7 @@ export default function Account({ register, staff = false }: { register: boolean
                             <ArrowRight size={19} />
                         </Button>
                     </form>
-                    {!register && (
+                    {!register && !hostedDemo && (
                         <Link className="small under" href="/forgot-password">
                             Forgot password?
                         </Link>

@@ -18,6 +18,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        if (app()->environment('demo')) {
+            $middleware->trustProxies(at: '*', headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
+        }
         $middleware->prepend(DiscoveryHeaders::class);
         $middleware->web(append: [CurrentSession::class, SetupPrivacy::class, HandleInertiaRequests::class]);
         $middleware->alias(['staff' => StaffOnly::class, 'customer' => CustomerOnly::class]);

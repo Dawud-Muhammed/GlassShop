@@ -135,7 +135,7 @@ export default function Checkout({
     branches: Branch[]
     preferredBranch?: number | null
 }) {
-    const { auth, shop, success } = usePage<Shared>().props
+    const { auth, shop, success, hostedDemo } = usePage<Shared>().props
 
     const form = useForm({
         name: auth.user?.name || '',
@@ -298,6 +298,13 @@ export default function Checkout({
             <div className="checkout-top">
                 <h1>{copy.checkoutTitle}</h1>
             </div>
+
+            {hostedDemo && (
+                <p className="small muted">
+                    Demo checkout. Use fictional details and sample files only. Never upload a real
+                    prescription or send money.
+                </p>
+            )}
 
             <nav ref={stepper} className="checkout-stepper" aria-label="Checkout steps">
                 {steps.map(({ idx, label, short }) => (

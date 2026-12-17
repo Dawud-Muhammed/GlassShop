@@ -33,6 +33,7 @@ export type BagItem = {
 }
 
 export type Shared = {
+    hostedDemo: boolean
     saved: number[]
     preferredBranch: number | null
     bagItems: BagItem[]

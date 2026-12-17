@@ -39,6 +39,7 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
+            'hostedDemo' => app()->environment('demo'),
             'shop' => function () use ($request) {
                 $shop = Branding::forVisitor();
                 $actor = $request->user();
